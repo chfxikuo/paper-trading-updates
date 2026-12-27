@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "url": "https://raw.githubusercontent.com/chfxikuo/paper-trading-updates/main/www-1.0.1.zip",
-  "checksum": "c5446c1ea0a774ade3126f1f97c7eb96817025a7c5ef0f4b8cb90b12f2b3bed8",
+  "version": "1.0.2",
+  "url": "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/www-1.0.2.zip",
+  "checksum": "35c059cd702e646db682c44f799af6f16f6047cfff61a8ee12f3b75765631557",
   "minNativeVersion": "1.0.0"
 }
