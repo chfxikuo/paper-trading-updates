@@ -1,6 +1,6 @@
 {
-  "version": "1.0.10",
-  "updatedAt": "2026-12-29 00:19 当日盈亏改实际金额口径",
+  "version": "1.0.11",
+  "updatedAt": "2026-12-29 00:40 下载缓存改版（预下载常驻、无TTL失效）",
   "totalAssets": 20019.75,
   "cash": 17499.75,
   "positionValue": 2520,
