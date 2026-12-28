@@ -1,6 +1,6 @@
 {
-  "version": "1.0.8",
-  "updatedAt": "2026-12-28 23:55 修复底部黑边",
+  "version": "1.0.9",
+  "updatedAt": "2026-12-29 00:10 底部固定分页+交易页版式",
   "totalAssets": 20019.75,
   "cash": 17499.75,
   "positionValue": 2520,
@@ -100,6 +100,24 @@
     {
       "name": "横店影视",
       "code": "603103"
+    }
+  ],
+  "indexBaseline": {
+    "name": "上证指数",
+    "code": "000001",
+    "date": "2026-12-25",
+    "close": 3557.74
+  },
+  "assetHistory": [
+    {
+      "label": "开考",
+      "date": "2026-12-28",
+      "totalAssets": 20000
+    },
+    {
+      "label": "12-28收盘",
+      "date": "2026-12-28",
+      "totalAssets": 20019.75
     }
   ]
 }
