@@ -1,6 +1,6 @@
 {
-  "version": "1.0.9",
-  "updatedAt": "2026-12-29 00:10 底部固定分页+交易页版式",
+  "version": "1.0.10",
+  "updatedAt": "2026-12-29 00:19 当日盈亏改实际金额口径",
   "totalAssets": 20019.75,
   "cash": 17499.75,
   "positionValue": 2520,
@@ -119,5 +119,7 @@
       "date": "2026-12-28",
       "totalAssets": 20019.75
     }
-  ]
+  ],
+  "dayBaseAssets": 20000,
+  "dayBaseDate": "2026-12-28"
 }
