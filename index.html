@@ -127,7 +127,7 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.6"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const APP_VERSION="1.0.7"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
 const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
@@ -264,7 +264,14 @@ async function fetchK(code,period){
   if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
  if(period==="day")return sinaK(code,240,320);
  if(period==="week")return aggregateK(await sinaK(code,240,1023),"week");
- if(period==="month")return aggregateK(await sinaK(code,240,1023),"month");
+ if(period==="month"){ // 腾讯月K直连80根保MA60；新浪聚合仅约51根作兜底
+  for(let i=0;i<3;i++){try{
+   const sym=prefix(code)+code;
+   const res=await fetchT("https://ifzq.gtimg.cn/appstock/app/fqkline/get?param="+sym+",month,,,80,",8000);
+   const j=await res.json();const rows=j.data[sym].month;
+   if(rows&&rows.length>=60)return rows.map(r=>({t:r[0],open:+r[1],close:+r[2],high:+r[3],low:+r[4],vol:+r[5]}));
+  }catch(e){}}
+  return aggregateK(await sinaK(code,240,1023),"month")}
  return sinaK(code,{m5:5,m15:15,m30:30,m60:60}[period],320)}
 async function fetchTicks(code){ // 服务端代理优先（VM东财不通时前端直连兜底）
  try{if(!HAS_API)throw 0;const r=await fetchT("/api/ticks?code="+code,4000);
