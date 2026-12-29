@@ -127,7 +127,8 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.2"; // 独立站版本，服务端注入（version.json），热更新刷新即新版
+const APP_VERSION="1.0.3"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
  "https://raw.githubusercontent.com/chfxikuo/paper-trading-updates/main/manifest.json"];
@@ -205,7 +206,7 @@ function cacheSet(key,data){data=trimData(key,data);
 async function fetchT(url,ms){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms||5000);
  try{return await fetch(url,{cache:"no-store",signal:ctl.signal})}finally{clearTimeout(t)}}
 async function fetchQuotes(codes){ // 独立站：服务端代理缓存优先，失败直连腾讯兜底
- try{const r=await fetchT("/api/quotes?codes="+codes.join(","),4000);
+ try{if(!HAS_API)throw 0;const r=await fetchT("/api/quotes?codes="+codes.join(","),4000);
   if(r.ok){const j=await r.json();if(j.quotes&&Object.keys(j.quotes).length)return j.quotes}}catch(e){}
  return fetchQuotesDirect(codes)}
 async function fetchQuotesDirect(codes){ // 腾讯报价：现价/涨跌/高低开/市值/PE/量比/换手/五档/涨跌停
@@ -223,14 +224,14 @@ async function fetchQuotesDirect(codes){ // 腾讯报价：现价/涨跌/高低�
    avg:+f[51],book};});
  return out}
 async function fetchMinute(code){ // 服务端代理优先，失败直连腾讯分时
- try{const r=await fetchT("/api/minute?code="+code,5000);
+ try{if(!HAS_API)throw 0;const r=await fetchT("/api/minute?code="+code,5000);
   if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
  const res=await fetchT("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code="+prefix(code)+code,8000);
  const j=await res.json();const rows=j.data[prefix(code)+code].data.data;
  let pv=0;return rows.map(r=>{const p=r.split(" ");const vol=+p[2],amt=+p[3];
   const dv=vol-pv;pv=vol;return{t:p[0],price:+p[1],vol:dv,avg:vol>0?amt/(vol*100):+p[1]}})}
 async function fetchFiveDay(code){
- try{const r=await fetchT("/api/fiveday?code="+code,6000);
+ try{if(!HAS_API)throw 0;const r=await fetchT("/api/fiveday?code="+code,6000);
   if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
  const res=await fetchT("https://web.ifzq.gtimg.cn/appstock/app/day/query?code="+prefix(code)+code,8000);
  const j=await res.json();const days=j.data[prefix(code)+code].data;
@@ -259,14 +260,14 @@ function aggregateK(rows,mode){const map=new Map();
   else{g.high=Math.max(g.high,r.high);g.low=Math.min(g.low,r.low);g.close=r.close;g.vol+=r.vol;g.t=r.t}});
  return[...map.values()]}
 async function fetchK(code,period){
- try{const r=await fetchT("/api/kline?code="+code+"&period="+period,9000);
+ try{if(!HAS_API)throw 0;const r=await fetchT("/api/kline?code="+code+"&period="+period,9000);
   if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
  if(period==="day")return sinaK(code,240,320);
  if(period==="week")return aggregateK(await sinaK(code,240,1023),"week");
  if(period==="month")return aggregateK(await sinaK(code,240,1023),"month");
  return sinaK(code,{m5:5,m15:15,m30:30,m60:60}[period],320)}
 async function fetchTicks(code){ // 服务端代理优先（VM东财不通时前端直连兜底）
- try{const r=await fetchT("/api/ticks?code="+code,4000);
+ try{if(!HAS_API)throw 0;const r=await fetchT("/api/ticks?code="+code,4000);
   if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
  const url="https://push2.eastmoney.com/api/qt/stock/details/get?secid="+secid(code)
   +"&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3,f4&fields2=f51,f52,f53,f54,f55&pos=-40";
@@ -308,6 +309,7 @@ function switchTab(name){const cur=$("#pane-"+activePane);
  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.pane===name));
  const pane=$("#pane-"+name);
  if(pane&&name!=="market")pane.scrollTop=paneScroll[name]||0;
+ if(name==="trade"&&DATA)renderTrade();
  if(name==="market"){applyTransform(false);renderList();
   const p=pages[pageIdx];if(p&&p.type==="detail")drawDetail(p.stock.code)}}
 function openStock(code,fromTab){tab=fromTab;pageIdx=0;buildPages();
@@ -419,7 +421,7 @@ function drawAssetCurve(a){const cv=$("#assetCurve");if(!cv)return;
  let pts=(DATA.assetHistory||[]).map(x=>({label:x.label||x.date,v:x.totalAssets}));
  if(!pts.length)pts=[{label:"开考",v:DATA.initialCapital||20000}];
  pts.push({label:"当前",v:a.total});
- const{ctx,W,H}=setupCanvas(cv,90);
+ if(cv.clientWidth<50)cv.style.width=Math.max(260,innerWidth-52)+"px";const{ctx,W,H}=setupCanvas(cv,90);
  const vs=pts.map(p=>p.v),mn=Math.min(...vs),mx=Math.max(...vs);
  const span=(mx-mn)||1,lo=mn-span*.4,hi=mx+span*.4;
  const X=i=>pts.length===1?W/2:14+i/(pts.length-1)*(W-28);
@@ -431,16 +433,17 @@ function drawAssetCurve(a){const cv=$("#assetCurve");if(!cv)return;
  ctx.font="10px sans-serif";
  pts.forEach((p,i)=>{ctx.fillStyle="#e6edf3";ctx.beginPath();
   ctx.arc(X(i),Y(p.v),3,0,7);ctx.fill();
-  ctx.fillStyle="#8b98a5";ctx.fillText(p.label,X(i)-14,H-4);
-  ctx.fillText(fmt(p.v),X(i)-16,Y(p.v)-7)});
+  ctx.fillStyle="#8b98a5";ctx.fillText(p.label,Math.max(0,Math.min(W-36,X(i)-14)),H-4);
+  ctx.fillText(fmt(p.v),Math.max(0,Math.min(W-44,X(i)-16)),Math.max(10,Y(p.v)-7))});
  const lab=$("#curveLab");
  if(lab)lab.textContent="资产曲线 · 虚线为初始资金 "+fmt(DATA.initialCapital||20000)+" 元"}
 function mePaneHTML(){return `
  <h1>我的</h1><div class="sub">版本 · 更新 · 数据同步</div>
- <div class="card"><div class="row"><span>独立站版本</span><b id="appVer">${APP_VERSION}</b></div>
-  <div class="row"><span>数据版本</span><b id="version">--</b></div>
+ <div class="card"><div class="row"><span>站点版本</span><b id="appVer">${APP_VERSION}</b></div>
+  <div class="row"><span>数据版本（账户）</span><b id="version">--</b></div>
   <div class="row"><span>数据更新</span><b id="updatedAt">--</b></div>
   <div class="row"><span>账户同步</span><b id="accountTs">--</b></div>
+  <div class="row"><span>快照时间</span><b id="snapTs">--</b></div>
   <div class="row"><span>行情缓存</span><b id="quotesTs">--</b></div>
   <div class="row"><span>本地数据库</span><b id="dbInfo">行情/名单/账户已落本地库</b></div>
   <div class="row"><span>行情下载缓存</span><b id="dlInfo">准备中…</b></div></div>
@@ -457,7 +460,7 @@ function buildStaticPanes(){
  document.querySelectorAll(".qbtn").forEach(b=>b.addEventListener("click",()=>{
   tradeView=b.dataset.tv;renderTrade()}))}
 let lastQuoteTs=0,lastAccountTs=0;
-function renderSync(){const f=ts=>ts?new Date(ts).toTimeString().slice(0,8):"--";
+function renderSync(){const f=ts=>ts?new Date(ts).toTimeString().slice(0,8):"--";const st=$("#snapTs");if(st)st.textContent=SNAP?SNAP.generatedAt:"--";
  const a=$("#accountTs"),q=$("#quotesTs");
  if(a)a.textContent=lastAccountTs?f(lastAccountTs):(DATA&&DATA.updatedAt?DATA.updatedAt:"--");if(q)q.textContent=f(lastQuoteTs)}
 function renderHoldings(){const el=$("#holdings");if(!el||!DATA)return;
@@ -519,7 +522,7 @@ function renderList(){const el=$("#slist");if(!el)return;
  if(activePane==="market")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
 async function drawSpark(cv,code){try{
  const hit=memCache["minute:"+code]||await cacheGet("minute:"+code);
- if(!hit){queueDownload("minute:"+code,()=>fetchMinute(code),()=>drawSpark(cv,code));return}
+ if(!hit){if(!SNAP){loadSnapshot().then(()=>drawSpark(cv,code));return}queueDownload("minute:"+code,()=>fetchMinute(code),()=>drawSpark(cv,code));return}
  const{data,ts}=hit;
  if(cv.dataset.ts==String(ts)&&cv.dataset.done)return;
  cv.dataset.ts=ts;cv.dataset.done=1;
@@ -528,7 +531,7 @@ async function drawSpark(cv,code){try{
  cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
  const prices=data.map(d=>d.price),prev=q?q.prev:prices[0];
  let mn=Math.min(...prices,prev),mx=Math.max(...prices,prev);if(mx-mn<1e-6){mx+=.01;mn-=.01}
- const X=i=>i/(239)*W,Y=v=>H-3-(v-mn)/(mx-mn)*(H-6);
+ const X=i=>i/Math.max(239,data.length-1)*W,Y=v=>H-3-(v-mn)/(mx-mn)*(H-6);
  ctx.strokeStyle="#3a4656";ctx.setLineDash([3,3]);ctx.beginPath();
  ctx.moveTo(0,Y(prev));ctx.lineTo(W,Y(prev));ctx.stroke();ctx.setLineDash([]);
  const up=prices[prices.length-1]>=prev,col=up?"#f85149":"#3fb950";
@@ -899,6 +902,22 @@ function bindChartGestures(el,code){const cv=el.querySelector("[data-main]");
    goPage(pageIdx)}}
  vp.addEventListener("pointerup",end);vp.addEventListener("pointercancel",end)})();
 
+/* ============ 快照（Pages主数据源）：snapshot.json种子缓存，迷你分时/K线全周期零跨域 ============ */
+let SNAP=null;
+async function loadSnapshot(){try{
+ const r=await fetchT("snapshot.json?t="+Date.now(),8000);if(!r.ok)return false;
+ SNAP=await r.json();const ts=Date.parse((SNAP.generatedAt||"").replace(" ","T"))||Date.now();
+ if(SNAP.quotes&&Object.keys(SNAP.quotes).length){QUOTES=Object.assign({},SNAP.quotes,QUOTES);cacheSet("quotes",QUOTES);lastQuoteTs=ts}
+ const seed=(key,rows)=>{if(rows&&rows.length)memCache[key]={ts,data:rows}};
+ for(const c in SNAP.minute||{})seed("minute:"+c,SNAP.minute[c]);
+ for(const c in SNAP.fiveday||{})seed("fiveday:"+c,SNAP.fiveday[c]);
+ for(const c in SNAP.klineDay||{})seed("kline:day:"+c,SNAP.klineDay[c]);
+ for(const per in SNAP.kline||{})for(const c in SNAP.kline[per])seed("kline:"+per+":"+c,SNAP.kline[per][c]);
+ for(const c in SNAP.ticks||{})seed("ticks:"+c,SNAP.ticks[c]);
+ renderSync();if(DATA)renderAccount();
+ const p=pages[pageIdx];if(p&&p.type==="detail")loadDetail(p.stock.code);
+ return true}catch(e){return false}}
+
 /* ============ 下载缓存：预下载全部名单行情落本地库 ============ */
 const DL={total:0,done:0,running:false,queue:[],active:0};
 function dlStatus(){const el=$("#dlInfo");if(!el)return;
@@ -915,7 +934,8 @@ function pumpDownload(){ // 并发3 + 每批让出主线程，下载绝不阻塞
     catch(e){DL.done++}
     finally{DL.active--;dlStatus();if(job.onDone)job.onDone();
      setTimeout(pumpDownload,0)}})()}}
-function downloadAll(force){ // 自选+持仓+盯盘全部：分时/逐笔/日K优先，其余周期空闲续下
+function dlStatusDone(){const el=$("#dlInfo");if(el)el.textContent=SNAP?"快照已加载 · 点开零等待":"快照加载中…"}
+function downloadAll(force){if(!HAS_API){loadSnapshot().then(dlStatusDone);return} // 自选+持仓+盯盘全部：分时/逐笔/日K优先，其余周期空闲续下
  const codes=[...new Set(Object.values(lists()).flat().map(x=>x.code))];
  const jobs=[];
  codes.forEach(c=>{jobs.push(["minute:"+c,()=>fetchMinute(c)]);
@@ -931,7 +951,7 @@ function downloadAll(force){ // 自选+持仓+盯盘全部：分时/逐笔/日K�
 
 /* ============ 账户数据同步（远程 data.json -> 本地库） ============ */
 async function loadData(){
- try{const r=await fetchT("/api/data?t="+Date.now(),6000);
+ try{if(!HAS_API)throw 0;const r=await fetchT("/api/data?t="+Date.now(),6000);
   if(r.ok){const fresh=await r.json();
    if(fresh&&fresh.version&&(!DATA||cmpVersion(fresh.version,DATA.version||"0")>=0)){
     const sig=JSON.stringify([fresh.watchlist,fresh.watchStocks,fresh.positions]);
@@ -940,6 +960,12 @@ async function loadData(){
     DATA=fresh;cacheSet("account",DATA);lastAccountTs=Date.now();renderSync();
     if(sig!==oldSig&&pages.length)buildPages(pages[pageIdx]&&pages[pageIdx].stock?pages[pageIdx].stock.code:null);
     else if(pages.length)renderAccount();
+    return}}}catch(e){}
+ try{const r=await fetchT("data.json?t="+Date.now(),6000);
+  if(r.ok){const fresh=await r.json();
+   if(fresh&&fresh.version&&(!DATA||cmpVersion(fresh.version,DATA.version||"0")>=0)){
+    DATA=fresh;cacheSet("account",DATA);lastAccountTs=Date.now();renderSync();
+    if(pages.length)buildPages(pages[pageIdx]&&pages[pageIdx].stock?pages[pageIdx].stock.code:null);
     return}}}catch(e){}
  const results=await Promise.allSettled(REMOTE_DATA_URLS.map(async u=>{
   const res=await fetchT(u+"?t="+Date.now(),8000);
@@ -978,22 +1004,18 @@ async function checkUpdate(manual){const msg=$("#msg"),btn=$("#checkUpdate");
  if(!msg||checking)return;checking=true;if(btn)btn.disabled=true;
  try{if(manual)msg.textContent="已点击，正在检查更新…";
   let serverVer=null,dataVer=null;
-  try{const r=await fetchT("/api/version?t="+Date.now(),5000);
+  try{if(!HAS_API)throw 0;const r=await fetchT("/api/version?t="+Date.now(),5000);
    if(r.ok){const j=await r.json();serverVer=j.siteVersion;dataVer=j.dataVersion}}catch(e){}
   let manifestVer=null;
-  const results=await Promise.allSettled(UPDATE_MANIFEST_URLS.map(async url=>{
-   const res=await fetchT(url+"?t="+Date.now(),8000);
-   if(!res.ok)throw new Error("HTTP "+res.status);return res.json()}));
-  const manifests=results.filter(r=>r.status==="fulfilled").map(r=>r.value);
-  if(manifests.length){manifests.sort((a,b)=>cmpVersion(b.version||"0",a.version||"0"));
-   manifestVer=manifests[0].version}
+  try{const r=await fetchT("version.json?t="+Date.now(),5000);
+   if(r.ok){const j=await r.json();manifestVer=j.version;if(!serverVer)serverVer=j.version}}catch(e){}
   await loadData();
   if(serverVer&&cmpVersion(serverVer,APP_VERSION)>0){
    msg.textContent="发现独立站新版 "+serverVer+"，正在刷新加载…";
    setTimeout(()=>location.reload(),600);return}
-  msg.textContent="已是最新版 独立站 "+APP_VERSION+
+  msg.textContent="已是最新版 站点 "+APP_VERSION+
    (dataVer?" · 数据 "+dataVer:"")+
-   (manifestVer?" · 远程清单 "+manifestVer:"")+"（刷新页面即加载最新站点文件）";
+   (manifestVer?" · 远端站点 "+manifestVer:"")+"（刷新页面即加载最新站点文件）";
  }catch(e){msg.textContent="检查更新失败："+(e.message||e)+"（可重试）"}
  finally{checking=false;if(btn)btn.disabled=false}}
 
@@ -1005,7 +1027,7 @@ async function checkUpdate(manual){const msg=$("#msg"),btn=$("#checkUpdate");
  if(boot.quotes){memCache.quotes=boot.quotes;QUOTES=boot.quotes.data||{}}
  if(!DATA){try{DATA=await(await fetch("data.json")).json()}catch(e){DATA={positions:[],trades:[],rules:[]}}}
  buildStaticPanes();buildPages();switchTab("home"); // 先渲染首屏
- idle(()=>{loadData().then(()=>downloadAll(false));refreshQuotes();checkUpdate(false)});
+ idle(async()=>{await loadSnapshot();await loadData();if(HAS_API)downloadAll(false);else dlStatusDone();refreshQuotes();checkUpdate(false)});
  // 不再按时间清理缓存：已下载数据常驻本地库
  setInterval(loadData,60000);          // 账户/自选/持仓同步
  setInterval(refreshQuotes,20000);     // 报价/五档/指数
