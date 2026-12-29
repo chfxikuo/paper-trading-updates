@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>2万模拟盘独立站</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b0f14}
+body{background:#0b0f14;color:#e6edf3;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;position:fixed;inset:0}
+.up{color:#f85149}.down{color:#3fb950}.mut{color:#8b98a5}
+/* 安卓 WebView 里 100dvh 算出的高度小于屏幕（1.0.6 底部大黑边根因），
+   改用百分比高度链 + fixed inset:0 铺满 WebView，背景同色铺满状态栏/手势区 */
+#viewport{position:fixed;left:0;right:0;top:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));overflow:hidden;background:#0b0f14}
+.tabpane{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:#0b0f14;padding:calc(14px + env(safe-area-inset-top,0px)) 12px 16px;scrollbar-width:none;display:none}
+.tabpane::-webkit-scrollbar{display:none}
+.tabpane.on{display:block}
+.tabpane.market{padding:0;overflow:hidden}
+#tabbar{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#10161f;border-top:1px solid #223041;display:flex;z-index:50}
+#tabbar button{flex:1;background:none;border:none;border-radius:0;color:#8b98a5;font-size:11px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 0 4px}
+#tabbar button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tabbar button.on{color:#2f81f7;font-weight:700}
+.holdrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #1c2733}
+.holdrow:last-child{border-bottom:none}
+.holdrow .nm{flex:1}.holdrow .nm b{font-size:15px;display:block}
+.holdrow .nm span{font-size:11px;color:#8b98a5}
+.holdrow .hv{text-align:right;font-size:14px}
+.holdrow .hv span{display:block;font-size:11px}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#223041;border:1px solid #223041;border-radius:14px;overflow:hidden;margin-bottom:12px}
+.quad .cell{background:#141b24;padding:13px 14px}
+.quad .cell .label{font-size:12px}
+.quad .cell .v{font-size:21px;font-weight:700;margin:3px 0 1px;font-variant-numeric:tabular-nums}
+.quad .cell .p{font-size:12px;font-variant-numeric:tabular-nums}
+.quick{display:flex;justify-content:space-around;background:#141b24;border:1px solid #223041;border-radius:14px;padding:14px 4px 10px;margin-bottom:12px}
+.qbtn{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#c9d4e0;background:none;border:none;padding:0}
+.qbtn .circ{width:50px;height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center}
+.qbtn svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qbtn.on{color:#fff;font-weight:700}
+.qbtn.on .circ{outline:2px solid #2f81f7;outline-offset:2px}
+#assetCurve{width:100%;height:90px;display:block}
+#track{display:flex;height:100%;will-change:transform}
+.page{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;background:#0b0f14;padding:calc(14px + env(safe-area-inset-top,0px)) 12px 16px;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+h1{font-size:21px}
+.sub{color:#8b98a5;font-size:12px;margin:3px 0 12px}
+.card{background:#141b24;border:1px solid #223041;border-radius:14px;padding:14px;margin-bottom:12px}
+.label{color:#8b98a5;font-size:12px}
+.big{font-size:32px;font-weight:700;margin:4px 0}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1c2733;font-size:14px}
+.row:last-child{border-bottom:none}
+.bar{height:9px;background:#223041;border-radius:5px;overflow:hidden;margin:9px 0 5px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#d29922,#f85149);width:0%}
+h2{font-size:15px;margin-bottom:9px}
+ul{list-style:none}li{padding:6px 0;font-size:14px;border-bottom:1px solid #1c2733}
+li:last-child{border-bottom:none}
+button{border:none;border-radius:10px;background:#1f6feb;color:#fff;font-size:15px;font-weight:600;padding:13px}
+button:disabled{opacity:.5}
+#checkUpdate{width:100%}
+#msg{color:#8b98a5;font-size:12px;text-align:center;margin-top:9px;min-height:17px}
+.badge{display:inline-block;background:#223041;border-radius:20px;padding:2px 10px;font-size:12px}
+.idxbar{display:flex;gap:8px;margin-bottom:10px}
+.idx{flex:1;background:#141b24;border:1px solid #223041;border-radius:10px;padding:8px 6px;text-align:center}
+.idx .n{font-size:11px;color:#8b98a5}.idx .v{font-size:15px;font-weight:700}.idx .p{font-size:11px}
+.tabs{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.tab{flex:1;text-align:center;padding:9px 0;border-radius:9px;background:#141b24;border:1px solid #223041;font-size:14px}
+.tab.on{background:#1f6feb;border-color:#1f6feb;font-weight:700}
+.sortbtn{padding:9px 10px;border-radius:9px;background:#141b24;border:1px solid #223041;font-size:12px;color:#8b98a5}
+.sortbtn.on{color:#fff;border-color:#1f6feb}
+.srow{display:flex;align-items:center;gap:8px;background:#141b24;border:1px solid #223041;border-radius:11px;padding:9px 10px;margin-bottom:7px}
+.srow .nm{width:92px;flex:none}.srow .nm b{font-size:15px;display:block}
+.srow .nm span{font-size:11px;color:#8b98a5}
+.srow canvas{flex:1;min-width:0;height:36px}
+.pctblk{width:76px;flex:none;text-align:center;border-radius:8px;padding:5px 0;color:#fff}
+.pctblk .pc{font-size:15px;font-weight:700}.pctblk .pr{font-size:11px;opacity:.92}
+.bgup{background:#c62f36}.bgdown{background:#1e8a49}.bgflat{background:#3a4656}
+.dhead{text-align:center;position:relative;margin-bottom:4px}
+.dhead .back{position:absolute;left:0;top:0;padding:6px 10px;background:#141b24;border:1px solid #223041;border-radius:8px;font-size:13px}
+.dhead b{font-size:17px}.dhead span{display:block;font-size:11px;color:#8b98a5}
+.dprice{display:flex;align-items:baseline;gap:10px}
+.dprice .pv{font-size:34px;font-weight:800}
+.dprice .pc{font-size:14px;font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 10px;font-size:12px;margin:8px 0}
+.metrics div{display:flex;justify-content:space-between;color:#8b98a5}
+.metrics b{color:#e6edf3;font-weight:600}
+.ptabs{display:flex;gap:4px;margin:6px 0}
+.ptab{flex:1;text-align:center;padding:7px 0;font-size:13px;border-radius:8px;background:#141b24;border:1px solid #223041}
+.ptab.on{background:#223041;color:#fff;font-weight:700;border-color:#2f435c}
+.chartrow{display:flex;gap:6px}
+.chartcol{flex:1;min-width:0;position:relative}
+.chartcol canvas{display:block;width:100%;touch-action:none;background:#0e141d;border:1px solid #1c2733;border-radius:8px}
+#mainChart{height:262px}
+.subchart{height:66px;margin-top:5px}
+.panelab{font-size:10px;color:#8b98a5;margin:5px 0 2px}
+.rail{width:94px;flex:none;font-size:11px}
+.rail .box{background:#0e141d;border:1px solid #1c2733;border-radius:8px;padding:6px;margin-bottom:6px}
+.rail .t{color:#8b98a5;font-size:10px;margin-bottom:4px}
+.book div,.tickbox div{display:flex;justify-content:space-between;padding:1.5px 0;font-variant-numeric:tabular-nums}
+.tickbox{height:154px;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+.tickbox::-webkit-scrollbar{display:none}
+.skel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8b98a5;font-size:13px;background:linear-gradient(100deg,#0e141d 40%,#16202e 50%,#0e141d 60%);background-size:200% 100%;animation:sh 1.2s infinite;border-radius:8px;z-index:3}
+@keyframes sh{to{background-position:-200% 0}}
+.errbox{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#0e141d;border-radius:8px;z-index:3;font-size:13px;color:#8b98a5}
+.errbox button{padding:8px 18px;font-size:13px}
+.readout{font-size:11px;color:#c9d4e0;min-height:16px;margin:4px 0;font-variant-numeric:tabular-nums}
+.holdstrip{background:#1a1408;border:1px solid #4a3a10;border-radius:10px;padding:9px 11px;font-size:13px;margin:8px 0}
+.zoomrow{display:flex;gap:6px;margin-top:6px}
+.zoomrow button{flex:1;padding:7px 0;background:#141b24;border:1px solid #223041;font-size:13px}
+.dots{text-align:center;margin-top:8px}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:3px;background:#2c3a4c;margin:0 3px}
+.dots i.on{background:#1f6feb;width:14px}
+.cachetag{font-size:10px;color:#8b98a5}
+</style>
+</head>
+<body>
+<div id="viewport">
+ <section id="pane-home" class="tabpane on"></section>
+ <section id="pane-market" class="tabpane market"><div id="track"></div></section>
+ <section id="pane-trade" class="tabpane"></section>
+ <section id="pane-me" class="tabpane"></section>
+</div>
+<nav id="tabbar">
+ <button data-pane="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg>首页</button>
+ <button data-pane="market"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 4.5-6"/></svg>行情</button>
+ <button data-pane="trade"><svg viewBox="0 0 24 24"><path d="M7 4 4 7l3 3"/><path d="M4 7h13"/><path d="m17 14 3 3-3 3"/><path d="M20 17H7"/></svg>交易</button>
+ <button data-pane="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.4-3.6 4-5.4 7-5.4s5.6 1.8 7 5.4"/></svg>我的</button>
+</nav>
+<script>
+"use strict";
+const APP_VERSION="1.0.1"; // 独立站版本，服务端注入（version.json），热更新刷新即新版
+const UPDATE_MANIFEST_URLS=[
+ "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
+ "https://raw.githubusercontent.com/chfxikuo/paper-trading-updates/main/manifest.json"];
+const REMOTE_DATA_URLS=[
+ "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/data.json",
+ "https://raw.githubusercontent.com/chfxikuo/paper-trading-updates/main/data.json"];
+const $=s=>document.querySelector(s);
+const fmt=n=>Number(n||0).toLocaleString("zh-CN",{maximumFractionDigits:2});
+const f2=n=>(n==null||isNaN(n))?"--":Number(n).toFixed(2);
+const cls=v=>v>0?"up":(v<0?"down":"mut");
+const sgn=v=>(v>0?"+":"")+Number(v||0).toFixed(2);
+function cmpVersion(a,b){const pa=String(a).split(".").map(Number),pb=String(b).split(".").map(Number);
+ for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0)}return 0}
+const prefix=c=>/^(6|9|5)/.test(c)?"sh":"sz";
+const secid=c=>(prefix(c)==="sh"?"1.":"0.")+c;
+const bare=c=>String(c).replace(/\.(SH|SZ)$/i,"");
+function tradingNow(){const d=new Date(),m=d.getHours()*60+d.getMinutes(),w=d.getDay();
+ return w>=1&&w<=5&&((m>=570&&m<=690)||(m>=780&&m<=900))}
+
+/* ============ 本地数据库（IndexedDB）：公开源行情 + 账户/名单 ============
+   存：quotes(报价/五档/指数) minute(分时) fiveday kline(各周期) ticks(逐笔) account(data.json)
+   下载缓存（1.0.11，借鉴 offline-first/SWR 方法论）：启动空闲时把全部名单股票
+   分时/五日/各周期K线/逐笔一次性预下载落本地库并常驻内存；点进详情只读本地零等待；
+   无TTL到期失效——已下载数据永不因时间被清/被迫重拉，增量更新后台静默合并；
+   手动「下载/刷新全部行情」可强制重下。远程 data.json 每60秒同步落库。 */
+const DB={db:null,
+ open(){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};
+  setTimeout(fin,700); // 打开超时不阻塞首屏，后台继续
+  try{const r=indexedDB.open("paper-trading-db",1);
+   r.onupgradeneeded=()=>{r.result.createObjectStore("kv")};
+   r.onsuccess=()=>{DB.db=r.result;fin()};
+   r.onerror=fin;
+  }catch(e){fin()}})},
+ get(k){return new Promise(res=>{if(!DB.db)return res(null);
+   try{const q=DB.db.transaction("kv").objectStore("kv").get(k);
+   q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})},
+ getMany(keys){return new Promise(res=>{const out={};
+   if(!DB.db)return res(out);
+   try{const store=DB.db.transaction("kv").objectStore("kv");let left=keys.length;
+    if(!left)return res(out);
+    keys.forEach(k=>{const q=store.get(k);
+     q.onsuccess=()=>{if(q.result)out[k]=q.result;if(--left===0)res(out)};
+     q.onerror=()=>{if(--left===0)res(out)}})}
+   catch(e){res(out)}})},
+ setMany(entries){if(!DB.db||!entries.length)return;
+  try{const store=DB.db.transaction("kv","readwrite").objectStore("kv");
+   entries.forEach(([k,v])=>store.put(v,k))}catch(e){}},
+ prune(maxAgeMs){if(!DB.db)return;
+  try{const store=DB.db.transaction("kv","readwrite").objectStore("kv");
+   const now=Date.now(),req=store.openCursor();
+   req.onsuccess=()=>{const cur=req.result;if(!cur)return;
+    const v=cur.value;
+    if((!v||!v.ts||now-v.ts>maxAgeMs)&&!memCache[cur.key])cur.delete(); // 当前会话已加载的绝不清
+    cur.continue()}}catch(e){}}
+};
+const idle=fn=>(window.requestIdleCallback?requestIdleCallback(fn,{timeout:2000}):setTimeout(fn,60));
+const memCache={};
+async function cacheGet(key){if(memCache[key])return memCache[key];
+ const v=await DB.get(key);if(v)memCache[key]=v;return v}
+const writeQueue=new Map();let writeTimer=null;
+function trimData(key,data){ // K线/分时只存必要字段并限精度，防库膨胀与解析慢
+ if(!/^(kline|minute|fiveday):/.test(key)||!Array.isArray(data))return data;
+ return data.map(d=>{const o={t:d.t};
+  for(const k of["open","high","low","close","price","avg"])if(d[k]!=null)o[k]=Math.round(d[k]*1000)/1000;
+  if(d.vol!=null)o.vol=Math.round(d.vol);return o})}
+function cacheSet(key,data){data=trimData(key,data);
+ const v={ts:Date.now(),data};memCache[key]=v;
+ writeQueue.set(key,v); // 合并写：空闲时批量事务落库，不阻塞渲染
+ if(!writeTimer)writeTimer=setTimeout(()=>{writeTimer=null;
+  const entries=[...writeQueue.entries()];writeQueue.clear();
+  idle(()=>DB.setMany(entries))},250);
+ return v}
+
+/* ============ 公开行情源（本地直连，无任何 Key） ============ */
+async function fetchT(url,ms){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms||5000);
+ try{return await fetch(url,{cache:"no-store",signal:ctl.signal})}finally{clearTimeout(t)}}
+async function fetchQuotes(codes){ // 独立站：服务端代理缓存优先，失败直连腾讯兜底
+ try{const r=await fetchT("/api/quotes?codes="+codes.join(","),4000);
+  if(r.ok){const j=await r.json();if(j.quotes&&Object.keys(j.quotes).length)return j.quotes}}catch(e){}
+ return fetchQuotesDirect(codes)}
+async function fetchQuotesDirect(codes){ // 腾讯报价：现价/涨跌/高低开/市值/PE/量比/换手/五档/涨跌停
+ const q=codes.map(c=>{const idx=INDICES.find(i=>i.code===c);return idx?idx.tcode:prefix(c)+c}).join(",");
+ const res=await fetchT("https://qt.gtimg.cn/q="+q,5000);
+ const buf=await res.arrayBuffer();
+ const txt=new TextDecoder("gbk").decode(buf);
+ const out={};
+ txt.split(";").forEach(line=>{const m=line.match(/v_(\w+)="([^"]*)"/);if(!m)return;
+  const f=m[2].split("~");const code=f[2];if(!code)return;
+  const book=[];for(let i=0;i<5;i++){book.push({bp:+f[9+i*2],bv:+f[10+i*2],ap:+f[19+i*2],av:+f[20+i*2]})}
+  out[code]={name:f[1],code,price:+f[3],prev:+f[4],open:+f[5],vol:+f[6],time:f[30],
+   chg:+f[31],pct:+f[32],high:+f[33],low:+f[34],amount:+f[37]*10000,turnover:+f[38],
+   pe:+f[39],floatCap:+f[44],cap:+f[45],limitUp:+f[47],limitDown:+f[48],volRatio:+f[49],
+   avg:+f[51],book};});
+ return out}
+async function fetchMinute(code){ // 服务端代理优先，失败直连腾讯分时
+ try{const r=await fetchT("/api/minute?code="+code,5000);
+  if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
+ const res=await fetchT("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code="+prefix(code)+code,8000);
+ const j=await res.json();const rows=j.data[prefix(code)+code].data.data;
+ let pv=0;return rows.map(r=>{const p=r.split(" ");const vol=+p[2],amt=+p[3];
+  const dv=vol-pv;pv=vol;return{t:p[0],price:+p[1],vol:dv,avg:vol>0?amt/(vol*100):+p[1]}})}
+async function fetchFiveDay(code){
+ try{const r=await fetchT("/api/fiveday?code="+code,6000);
+  if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
+ const res=await fetchT("https://web.ifzq.gtimg.cn/appstock/app/day/query?code="+prefix(code)+code,8000);
+ const j=await res.json();const days=j.data[prefix(code)+code].data;
+ const out=[];days.forEach(d=>{let pv=0;d.data.forEach(r=>{const p=r.split(" ");
+  const vol=+p[2],amt=+p[3];const dv=vol-pv;pv=vol;
+  out.push({t:d.date.slice(4,6)+"-"+d.date.slice(6)+" "+p[0],price:+p[1],vol:dv,avg:vol>0?amt/(vol*100):+p[1]})})});
+ return out}
+function sinaK(code,scale,datalen){ // 新浪K线 JSONP（script 标签，无跨域问题）
+ return new Promise((resolve,reject)=>{
+  const varName="__k"+Math.random().toString(36).slice(2);
+  const s=document.createElement("script");
+  const timer=setTimeout(()=>{cleanup();reject(new Error("K线超时"))},10000);
+  function cleanup(){clearTimeout(timer);s.remove();try{window[varName]=undefined}catch(e){}}
+  s.src="https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20"+varName+"=/CN_MarketDataService.getKLineData?symbol="
+   +prefix(code)+code+"&scale="+scale+"&ma=no&datalen="+datalen;
+  s.onload=()=>{const v=window[varName];cleanup();
+   if(!Array.isArray(v))return reject(new Error("K线数据异常"));
+   resolve(v.map(r=>({t:r.day,open:+r.open,high:+r.high,low:+r.low,close:+r.close,vol:+r.volume/100})))};
+  s.onerror=()=>{cleanup();reject(new Error("K线加载失败"))};
+  document.head.appendChild(s)})}
+function aggregateK(rows,mode){const map=new Map();
+ rows.forEach(r=>{let key;if(mode==="month")key=r.t.slice(0,7);
+  else{const d=new Date(r.t+"T00:00:00");const day=(d.getDay()+6)%7;
+   d.setDate(d.getDate()-day);key=d.toISOString().slice(0,10)}
+  const g=map.get(key);if(!g)map.set(key,{t:r.t,open:r.open,high:r.high,low:r.low,close:r.close,vol:r.vol});
+  else{g.high=Math.max(g.high,r.high);g.low=Math.min(g.low,r.low);g.close=r.close;g.vol+=r.vol;g.t=r.t}});
+ return[...map.values()]}
+async function fetchK(code,period){
+ try{const r=await fetchT("/api/kline?code="+code+"&period="+period,9000);
+  if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
+ if(period==="day")return sinaK(code,240,320);
+ if(period==="week")return aggregateK(await sinaK(code,240,1023),"week");
+ if(period==="month")return aggregateK(await sinaK(code,240,1023),"month");
+ return sinaK(code,{m5:5,m15:15,m30:30,m60:60}[period],320)}
+async function fetchTicks(code){ // 服务端代理优先（VM东财不通时前端直连兜底）
+ try{const r=await fetchT("/api/ticks?code="+code,4000);
+  if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
+ const url="https://push2.eastmoney.com/api/qt/stock/details/get?secid="+secid(code)
+  +"&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3,f4&fields2=f51,f52,f53,f54,f55&pos=-40";
+ const res=await fetchT(url,4000);const j=await res.json();
+ const rows=j&&j.data&&j.data.details;if(!rows||!rows.length)throw new Error("无明细");
+ return rows.map(r=>{const p=r.split(",");return{t:p[0],price:+p[1],vol:+p[2],dir:+p[4]}}).reverse()}
+const inflight=new Map(); // 同key请求合并，防预下载与点击重复拉取抢主线程/带宽
+function fetchAndStore(key,fetcher){
+ if(inflight.has(key))return inflight.get(key);
+ const pr=(async()=>{const data=await fetcher();return cacheSet(key,data)})()
+  .finally(()=>inflight.delete(key));
+ inflight.set(key,pr);return pr}
+async function cachedFetch(key,fetcher,force){
+ const hit=memCache[key]||await cacheGet(key);
+ if(hit&&!force){ // 下载缓存：有就立刻用，永不因TTL失效；后台静默增量合并
+  if(tradingNow()&&Date.now()-hit.ts>45000)fetchAndStore(key,fetcher).catch(()=>{});
+  return{data:hit.data,ts:hit.ts,cached:true}}
+ try{const v=await fetchAndStore(key,fetcher);return{data:v.data,ts:v.ts,cached:false}}
+ catch(e){if(hit)return{data:hit.data,ts:hit.ts,cached:true,stale:true};throw e}}
+
+/* ============ 状态 ============ */
+let DATA=null,QUOTES={},tab="watch",sortDesc=false,pageIdx=0,pages=[];
+const detailState={}; // code -> {period,view:{count,end},cross}
+const INDICES=[{name:"上证指数",code:"000001",tcode:"sh000001"},{name:"深证成指",code:"399001",tcode:"sz399001"},{name:"创业板指",code:"399006",tcode:"sz399006"}];
+function lists(){const pos=(DATA.positions||[]).map(p=>({name:p.name,code:bare(p.code)}));
+ return{watch:DATA.watchlist||[],pos,watchStocks:DATA.watchStocks||[]}}
+function curList(){let l=lists()[tab].slice();
+ if(sortDesc)l.sort((a,b)=>((QUOTES[b.code]||{}).pct||-999)-((QUOTES[a.code]||{}).pct||-999));
+ return l}
+function allCodes(){const s=new Set(INDICES.map(i=>i.code));
+ Object.values(lists()).flat().forEach(x=>s.add(x.code));return[...s]}
+
+/* ============ 首页 ============ */
+let activePane="home";const paneScroll={};const detailElCache={};
+function switchTab(name){const cur=$("#pane-"+activePane);
+ if(cur)paneScroll[activePane]=cur.scrollTop;
+ activePane=name;
+ document.querySelectorAll(".tabpane").forEach(p=>p.classList.toggle("on",p.id==="pane-"+name));
+ document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.pane===name));
+ const pane=$("#pane-"+name);
+ if(pane&&name!=="market")pane.scrollTop=paneScroll[name]||0;
+ if(name==="market"){applyTransform(false);renderList();
+  const p=pages[pageIdx];if(p&&p.type==="detail")drawDetail(p.stock.code)}}
+function openStock(code,fromTab){tab=fromTab;pageIdx=0;buildPages();
+ const i=pages.findIndex(p=>p.stock&&p.stock.code===code);
+ switchTab("market");goPage(i>0?i:0)}
+function homePaneHTML(){return `
+ <h1>2万模拟盘考核</h1>
+ <div class="sub">考核期 <span id="period"></span> · <span class="badge" id="status"></span></div>
+ <div class="card"><div class="label">总资产（元）</div><div class="big" id="totalAssets">--</div>
+  <div class="row"><span>现金</span><b id="cash">--</b></div>
+  <div class="row"><span>持仓市值</span><b id="positionValue">--</b></div>
+  <div class="row"><span>收益率</span><b id="returnPct">--</b></div>
+  <div class="bar"><i id="progressBar"></i></div><div class="label" id="progressText"></div></div>
+ <div class="card"><h2>持仓概览</h2><div id="holdings"></div></div>`}
+function marketListHTML(){return `
+ <h1>行情</h1><div class="sub">自选 / 持仓 / 盯盘 · 点股票看详情，左右滑换股</div>
+ <div class="idxbar" id="idxbar">${INDICES.map(i=>`<div class="idx"><div class="n">${i.name}</div><div class="v" id="idx-${i.code}">--</div><div class="p" id="idxp-${i.code}">--</div></div>`).join("")}</div>
+ <div class="tabs">
+  <div class="tab" data-tab="watch">自选股</div><div class="tab" data-tab="pos">持仓股</div>
+  <div class="tab" data-tab="watchStocks">盯盘股</div>
+  <div class="sortbtn" id="sortBtn">涨幅排序</div>
+ </div>
+ <div id="slist"></div>`}
+let tradeView="query";
+function tradePaneHTML(){return `
+ <h1>交易</h1><div class="sub">模拟考核账户 · 仅展示，不下真实单</div>
+ <div class="quad">
+  <div class="cell"><div class="label">总资产</div><div class="v" id="tTotal">--</div><div class="p" id="tTotalPct">--</div></div>
+  <div class="cell"><div class="label">浮动盈亏</div><div class="v" id="tFloat">--</div><div class="p" id="tFloatPct">--</div></div>
+  <div class="cell"><div class="label">总市值</div><div class="v" id="tMkt">--</div><div class="p mut" id="tMktPct">--</div></div>
+  <div class="cell"><div class="label">当日参考盈亏</div><div class="v" id="tDay">--</div><div class="p" id="tDayPct">--</div></div>
+ </div>
+ <div class="quick">
+  <button class="qbtn" data-tv="buy"><span class="circ" style="background:#c62f36"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>买入</button>
+  <button class="qbtn" data-tv="sell"><span class="circ" style="background:#1e8a49"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span>卖出</button>
+  <button class="qbtn" data-tv="cancel"><span class="circ" style="background:#8a6d1e"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></span>撤单</button>
+  <button class="qbtn" data-tv="hold"><span class="circ" style="background:#1f6feb"><svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>持仓</button>
+  <button class="qbtn" data-tv="query"><span class="circ" style="background:#5b4a8a"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>查询</button>
+ </div>
+ <div class="card" id="tradeSub"></div>
+ <div class="card"><h2>考核期盈亏</h2>
+  <div class="row"><span>累计盈亏</span><b id="pCum">--</b></div>
+  <div class="row"><span>收益率</span><b id="pRet">--</b></div>
+  <div class="row"><span id="pExcessLab">跑赢上证指数</span><b id="pExcess">--</b></div>
+  <canvas id="assetCurve"></canvas>
+  <div class="label" id="curveLab">资产曲线</div></div>
+ <div class="card"><h2>策略与风控规则</h2><ul id="rules"></ul></div>`}
+function liveAccount(){const pos=DATA.positions||[];
+ let mkt=0,cost=0,hasQuote=false;
+ pos.forEach(p=>{const q=QUOTES[bare(p.code)];
+  const price=q?q.price:p.price;if(q)hasQuote=true;
+  mkt+=price*p.shares;cost+=p.cost*p.shares});
+ const total=(DATA.cash||0)+mkt;
+ const float=total-(DATA.initialCapital||20000);
+ /* 当日参考盈亏=当日实际盈亏（含佣金）：当前总资产-昨日总资产基准，
+    百分比=当日盈亏/昨日总资产。不用持仓今日涨跌口径。
+    基准由 data.json 的 dayBaseAssets/dayBaseDate 给出，cron 每交易日滚动。 */
+ const dayBase=Number(DATA.dayBaseAssets)||DATA.initialCapital||20000;
+ const day=total-dayBase;
+ return{mkt,cost,total,float,day,dayBase,hasQuote,
+  retPct:(total/(DATA.initialCapital||20000)-1)*100,
+  floatPct:cost?float/cost*100:0,
+  mktPct:total?mkt/total*100:0,
+  dayPct:dayBase?day/dayBase*100:0}}
+function tradeSubHTML(){const trades=DATA.trades||[];
+ const li=t=>`<li><b>${t.time} ${t.side} ${t.name} ${t.shares}股 @ ${t.price}</b><br><span class="label">金额 ${fmt(t.amount)}元 · 手续费 ${t.fee}元${t.reason?" · "+t.reason:""}${t.stopLoss?"<br>止损："+t.stopLoss:""}</span></li>`;
+ if(tradeView==="buy"){const l=trades.filter(t=>t.side.includes("买"));
+  return `<h2>买入记录</h2><ul>${l.slice().reverse().map(li).join("")||'<li class="label">暂无买入记录</li>'}</ul>`}
+ if(tradeView==="sell"){const l=trades.filter(t=>t.side.includes("卖"));
+  return `<h2>卖出记录</h2><ul>${l.slice().reverse().map(li).join("")||'<li class="label">暂无卖出记录</li>'}</ul>`}
+ if(tradeView==="cancel")return `<h2>撤单</h2><div class="label">暂无委托。模拟考核由脑在交易时段决策成交，无挂单委托，不做真实下单。</div>`;
+ if(tradeView==="hold"){const pos=DATA.positions||[];
+  return `<h2>持仓</h2>`+(pos.length?pos.map(p=>{const code=bare(p.code),q=QUOTES[code];
+   const price=q?q.price:p.price,pnl=(price-p.cost)*p.shares;
+   return `<div class="holdrow" data-code="${code}"><div class="nm"><b>${p.name}</b>
+    <span>${code} · ${p.shares}股 · 成本 ${p.cost}${p.stopLoss?" · 止损 "+p.stopLoss:""}</span></div>
+    <div class="hv"><b class="${cls(q?q.pct:0)}">${f2(price)}</b>
+    <span class="${cls(pnl)}">浮盈 ${sgn(pnl)}元</span></div></div>`}).join("")
+   :'<div class="label">当前空仓</div>')}
+ return `<h2>交易记录</h2><ul id="trades">${trades.slice().reverse().map(li).join("")||'<li class="label">暂无交易</li>'}</ul>
+  <h2 style="margin-top:14px">收盘复盘</h2><ul id="reviews">${(DATA.reviews||[]).slice().reverse().map(r=>`<li>${r}</li>`).join("")||'<li class="label">暂无复盘</li>'}</ul>`}
+function renderTrade(){if(!DATA||!$("#tTotal"))return;
+ const a=liveAccount();
+ const set=(id,v,c)=>{const n=$(id);if(n){n.textContent=v;if(c!=null)n.className=c}};
+ set("#tTotal",fmt(a.total));
+ set("#tTotalPct",sgn(a.retPct)+"%","p "+cls(a.retPct));
+ set("#tFloat",sgn(a.float),"v "+cls(a.float));
+ set("#tFloatPct",sgn(a.floatPct)+"%","p "+cls(a.float));
+ set("#tMkt",fmt(a.mkt));
+ set("#tMktPct","仓位 "+a.mktPct.toFixed(1)+"%");
+ set("#tDay",sgn(a.day),"v "+cls(a.day));
+ set("#tDayPct",sgn(a.dayPct)+"%","p "+cls(a.day));
+ set("#pCum",sgn(a.float)+"元",cls(a.float));
+ set("#pRet",sgn(a.retPct)+"%",cls(a.retPct));
+ const idx=QUOTES["000001"],base=DATA.indexBaseline;
+ if(idx&&base&&base.close){const idxPct=(idx.price/base.close-1)*100;
+  const ex=a.retPct-idxPct;
+  set("#pExcessLab",(ex>=0?"跑赢":"跑输")+"上证指数（考核期）");
+  set("#pExcess",sgn(ex)+"%",cls(ex))}
+ else if(idx){const ex=a.dayPct-idx.pct;
+  set("#pExcessLab",(ex>=0?"跑赢":"跑输")+"上证指数（当日）");
+  set("#pExcess",sgn(ex)+"%",cls(ex))}
+ document.querySelectorAll(".qbtn").forEach(b=>b.classList.toggle("on",b.dataset.tv===tradeView));
+ const sub=$("#tradeSub");sub.innerHTML=tradeSubHTML();
+ sub.querySelectorAll(".holdrow").forEach(r=>
+  r.addEventListener("click",()=>openStock(r.dataset.code,"pos")));
+ drawAssetCurve(a)}
+function drawAssetCurve(a){const cv=$("#assetCurve");if(!cv)return;
+ let pts=(DATA.assetHistory||[]).map(x=>({label:x.label||x.date,v:x.totalAssets}));
+ if(!pts.length)pts=[{label:"开考",v:DATA.initialCapital||20000}];
+ pts.push({label:"当前",v:a.total});
+ const{ctx,W,H}=setupCanvas(cv,90);
+ const vs=pts.map(p=>p.v),mn=Math.min(...vs),mx=Math.max(...vs);
+ const span=(mx-mn)||1,lo=mn-span*.4,hi=mx+span*.4;
+ const X=i=>pts.length===1?W/2:14+i/(pts.length-1)*(W-28);
+ const Y=v=>8+(hi-v)/(hi-lo)*(H-30);
+ ctx.strokeStyle="#2c3a4c";ctx.setLineDash([3,3]);ctx.beginPath();
+ ctx.moveTo(0,Y(DATA.initialCapital||20000));ctx.lineTo(W,Y(DATA.initialCapital||20000));ctx.stroke();ctx.setLineDash([]);
+ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v)));
+ ctx.strokeStyle=a.float>=0?"#f85149":"#3fb950";ctx.lineWidth=2;ctx.stroke();
+ ctx.font="10px sans-serif";
+ pts.forEach((p,i)=>{ctx.fillStyle="#e6edf3";ctx.beginPath();
+  ctx.arc(X(i),Y(p.v),3,0,7);ctx.fill();
+  ctx.fillStyle="#8b98a5";ctx.fillText(p.label,X(i)-14,H-4);
+  ctx.fillText(fmt(p.v),X(i)-16,Y(p.v)-7)});
+ const lab=$("#curveLab");
+ if(lab)lab.textContent="资产曲线 · 虚线为初始资金 "+fmt(DATA.initialCapital||20000)+" 元"}
+function mePaneHTML(){return `
+ <h1>我的</h1><div class="sub">版本 · 更新 · 数据同步</div>
+ <div class="card"><div class="row"><span>独立站版本</span><b id="appVer">${APP_VERSION}</b></div>
+  <div class="row"><span>数据版本</span><b id="version">--</b></div>
+  <div class="row"><span>数据更新</span><b id="updatedAt">--</b></div>
+  <div class="row"><span>账户同步</span><b id="accountTs">--</b></div>
+  <div class="row"><span>行情缓存</span><b id="quotesTs">--</b></div>
+  <div class="row"><span>本地数据库</span><b id="dbInfo">行情/名单/账户已落本地库</b></div>
+  <div class="row"><span>行情下载缓存</span><b id="dlInfo">准备中…</b></div></div>
+ <button id="dlAll">下载/刷新全部行情</button>
+ <button id="checkUpdate">检查更新</button><div id="msg"></div>`}
+function buildStaticPanes(){
+ $("#pane-home").innerHTML=homePaneHTML();
+ $("#pane-trade").innerHTML=tradePaneHTML();
+ $("#pane-me").innerHTML=mePaneHTML();
+ document.querySelectorAll("#tabbar button").forEach(b=>
+  b.addEventListener("click",()=>switchTab(b.dataset.pane)));
+ $("#checkUpdate").addEventListener("click",()=>checkUpdate(true));
+ const dl=$("#dlAll");if(dl)dl.addEventListener("click",()=>downloadAll(true));
+ document.querySelectorAll(".qbtn").forEach(b=>b.addEventListener("click",()=>{
+  tradeView=b.dataset.tv;renderTrade()}))}
+let lastQuoteTs=0,lastAccountTs=0;
+function renderSync(){const f=ts=>ts?new Date(ts).toTimeString().slice(0,8):"--";
+ const a=$("#accountTs"),q=$("#quotesTs");
+ if(a)a.textContent=lastAccountTs?f(lastAccountTs):(DATA&&DATA.updatedAt?DATA.updatedAt:"--");if(q)q.textContent=f(lastQuoteTs)}
+function renderHoldings(){const el=$("#holdings");if(!el||!DATA)return;
+ const pos=DATA.positions||[];
+ el.innerHTML=pos.length?pos.map(p=>{const code=bare(p.code),q=QUOTES[code];
+  const price=q?q.price:p.price,pnl=(price-p.cost)*p.shares;
+  return `<div class="holdrow" data-code="${code}"><div class="nm"><b>${p.name}</b>
+   <span>${code} · ${p.shares}股 · 成本 ${p.cost}</span></div>
+   <div class="hv"><b class="${cls(q?q.pct:0)}">${f2(price)}</b>
+   <span class="${cls(pnl)}">浮盈 ${sgn(pnl)}元</span></div></div>`}).join("")
+  :'<div class="label">当前空仓</div>';
+ el.querySelectorAll(".holdrow").forEach(r=>
+  r.addEventListener("click",()=>openStock(r.dataset.code,"pos")))}
+function renderAccount(){if(!DATA)return;
+ $("#period").textContent=DATA.periodStart+" 至 "+DATA.periodEnd;
+ $("#status").textContent=DATA.status||"";
+ $("#totalAssets").textContent=fmt(DATA.totalAssets);
+ $("#cash").textContent=fmt(DATA.cash);
+ $("#positionValue").textContent=fmt(DATA.positionValue);
+ const r=Number(DATA.returnPct||0);
+ const rp=$("#returnPct");rp.textContent=(r>0?"+":"")+r.toFixed(2)+"%";rp.className=cls(r);
+ const span=(DATA.targetAssets-DATA.initialCapital)||1;
+ const pct=Math.max(0,Math.min(100,(DATA.totalAssets-DATA.initialCapital)/span*100));
+ $("#progressBar").style.width=pct+"%";
+ $("#progressText").textContent="目标 "+fmt(DATA.targetAssets)+" 元 · 进度 "+pct.toFixed(1)+"%";
+ $("#version").textContent=DATA.version||"--";
+ $("#updatedAt").textContent=DATA.updatedAt||"--";
+ renderTrade();
+ $("#rules").innerHTML=(DATA.rules||[]).map(r=>`<li>${r}</li>`).join("");
+ document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.tab===tab));
+ $("#sortBtn").classList.toggle("on",sortDesc);
+ renderHoldings();renderSync();renderIndices();renderList()}
+function renderIndices(){INDICES.forEach(i=>{const q=QUOTES[i.code];if(!q)return;
+ const v=$("#idx-"+i.code),p=$("#idxp-"+i.code);if(!v)return;
+ v.textContent=f2(q.price);v.className="v "+cls(q.pct);
+ p.textContent=sgn(q.chg)+"  "+sgn(q.pct)+"%";p.className="p "+cls(q.pct)})}
+function renderList(){const el=$("#slist");if(!el)return;
+ const list=curList();
+ const sig=list.map(x=>x.code).join(",");
+ if(el.dataset.sig===sig&&el.children.length===list.length){
+  // 名单不变：只更新涨跌色块，不重建 DOM、不重画迷你线
+  [...el.children].forEach((row,i)=>{const q=QUOTES[list[i].code];
+   const blk=row.querySelector(".pctblk");if(!blk)return;
+   const pct=q?q.pct:null;
+   blk.className="pctblk "+(pct==null?"bgflat":pct>0?"bgup":pct<0?"bgdown":"bgflat");
+   blk.querySelector(".pc").textContent=pct==null?"--":sgn(pct)+"%";
+   blk.querySelector(".pr").textContent=q?f2(q.price):"--"});
+  if(activePane==="market")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code));
+  return}
+ el.dataset.sig=sig;
+ el.innerHTML=list.map((s,i)=>{const q=QUOTES[s.code];
+  const pct=q?q.pct:null;
+  return `<div class="srow" data-i="${i}"><div class="nm"><b>${s.name}</b><span>${s.code}</span></div>
+   <canvas class="spark" data-code="${s.code}" width="180" height="72"></canvas>
+   <div class="pctblk ${pct==null?"bgflat":pct>0?"bgup":pct<0?"bgdown":"bgflat"}">
+    <div class="pc">${pct==null?"--":sgn(pct)+"%"}</div><div class="pr">${q?f2(q.price):"--"}</div></div></div>`}).join("")
+  ||'<div class="card label">暂无股票</div>';
+ el.querySelectorAll(".srow").forEach(r=>r.addEventListener("click",()=>goPage(+r.dataset.i+1)));
+ if(activePane==="market")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
+async function drawSpark(cv,code){try{
+ const hit=memCache["minute:"+code]||await cacheGet("minute:"+code);
+ if(!hit){queueDownload("minute:"+code,()=>fetchMinute(code),()=>drawSpark(cv,code));return}
+ const{data,ts}=hit;
+ if(cv.dataset.ts==String(ts)&&cv.dataset.done)return;
+ cv.dataset.ts=ts;cv.dataset.done=1;
+ const q=QUOTES[code];if(!data.length)return;
+ const dpr=window.devicePixelRatio||1,W=cv.clientWidth||90,H=36;
+ cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
+ const prices=data.map(d=>d.price),prev=q?q.prev:prices[0];
+ let mn=Math.min(...prices,prev),mx=Math.max(...prices,prev);if(mx-mn<1e-6){mx+=.01;mn-=.01}
+ const X=i=>i/(239)*W,Y=v=>H-3-(v-mn)/(mx-mn)*(H-6);
+ ctx.strokeStyle="#3a4656";ctx.setLineDash([3,3]);ctx.beginPath();
+ ctx.moveTo(0,Y(prev));ctx.lineTo(W,Y(prev));ctx.stroke();ctx.setLineDash([]);
+ const up=prices[prices.length-1]>=prev,col=up?"#f85149":"#3fb950";
+ ctx.beginPath();prices.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p)):ctx.moveTo(X(i),Y(p)));
+ ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.stroke();
+ ctx.lineTo(X(prices.length-1),H);ctx.lineTo(0,H);ctx.closePath();
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,up?"rgba(248,81,73,.35)":"rgba(63,185,80,.35)");g.addColorStop(1,"rgba(0,0,0,0)");
+ ctx.fillStyle=g;ctx.fill()}catch(e){}}
+
+/* ============ 详情页 ============ */
+const PERIODS=[["minute","分时"],["fiveday","五日"],["day","日K"],["week","周K"],["month","月K"],
+ ["m5","5分"],["m15","15分"],["m30","30分"],["m60","60分"]];
+function detailHTML(s){const pos=(DATA.positions||[]).find(p=>bare(p.code)===s.code);
+ return `<div class="dhead"><div class="back" data-back>‹ 列表</div><b>${s.name}</b><span>${s.code}</span></div>
+ <div class="dprice"><span class="pv" data-f="price">--</span><span class="pc" data-f="chg">--</span>
+  <span class="cachetag" data-f="cache"></span></div>
+ <div class="metrics">
+  ${[["高","high"],["低","low"],["开","open"],["市值","cap"],["流通","floatCap"],["市盈TTM","pe"],
+     ["量比","volRatio"],["换手","turnover"],["成交额","amount"]].map(([n,k])=>
+   `<div><span>${n}</span><b data-f="${k}">--</b></div>`).join("")}
+ </div>
+ ${pos?`<div class="holdstrip" data-hold>持仓 ${pos.shares}股 · 成本 ${pos.cost} · <span data-f="pnl">--</span>${pos.stopLoss?" · 止损 "+pos.stopLoss:""}${pos.pivot?" · 枢轴 "+pos.pivot:""}</div>`:""}
+ <div class="ptabs">${PERIODS.map(([k,n])=>`<div class="ptab" data-p="${k}">${n}</div>`).join("")}</div>
+ <div class="readout" data-readout>长按十字线 · 双指缩放 · 单指拖动 · 快滑换股</div>
+ <div class="chartrow">
+  <div class="chartcol">
+   <canvas data-main></canvas><div class="skel" data-skel>加载中…</div>
+   <div class="panelab" data-macdlab>MACD</div><canvas class="subchart" data-macd></canvas>
+   <div class="panelab" data-vollab>分时量 / 量比</div><canvas class="subchart" data-vol></canvas>
+   <div class="zoomrow"><button data-z="in">＋ 放大</button><button data-z="out">－ 缩小</button><button data-z="reset">重置</button></div>
+  </div>
+  <div class="rail">
+   <div class="box"><div class="t">大单</div><div data-big>--</div></div>
+   <div class="box book" data-book></div>
+   <div class="box"><div class="t">逐笔明细</div><div class="tickbox" data-ticks data-noswipe><div class="mut">加载中…</div></div></div>
+  </div>
+ </div>
+ <div class="dots" data-dots></div>`}
+function buildPages(keepCode){const track=$("#track");const list=curList();
+ track.innerHTML="";
+ const home=document.createElement("div");home.className="page";home.innerHTML=marketListHTML();
+ track.appendChild(home);pages=[{type:"list",el:home}];
+ list.forEach(s=>{let el=detailElCache[s.code];
+  if(!el){el=document.createElement("div");el.className="page";detailElCache[s.code]=el}
+  track.appendChild(el); // 详情 DOM 懒建且复用：切页签/返回不销毁已建详情
+  pages.push({type:"detail",el,stock:s,built:!!el.dataset.built});
+  if(!detailState[s.code])detailState[s.code]={period:"minute",view:null,cross:null,data:null}});
+ home.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  tab=t.dataset.tab;pageIdx=0;buildPages();renderAccount();applyTransform(true)}));
+ home.querySelector("#sortBtn").addEventListener("click",()=>{
+  sortDesc=!sortDesc;buildPages();renderAccount();applyTransform(true)});
+ if(keepCode){const i=pages.findIndex(p=>p.stock&&p.stock.code===keepCode);
+  pageIdx=i>0?i:0}else if(pageIdx>=pages.length)pageIdx=0;
+ renderAccount();applyTransform(false);updateDots();
+ if(pageIdx>0)loadDetail(pages[pageIdx].stock.code)}
+function ensureDetail(p){if(!p||p.type!=="detail"||p.built)return p;
+ const s=p.stock,el=p.el;p.built=true;el.dataset.built=1;el.innerHTML=detailHTML(s);
+ el.querySelector("[data-back]").addEventListener("click",()=>goPage(0));
+ el.querySelectorAll(".ptab").forEach(t=>t.addEventListener("click",()=>{
+  detailState[s.code].period=t.dataset.p;detailState[s.code].view=null;loadDetail(s.code)}));
+ el.querySelectorAll("[data-z]").forEach(b=>b.addEventListener("click",()=>{
+  zoomDetail(s.code,b.dataset.z==="in"?0.625:b.dataset.z==="out"?1.6:0)}));
+ bindChartGestures(el,s.code);updateDots();return p}
+function updateDots(){pages.forEach((p,i)=>{if(p.type!=="detail")return;
+ const d=p.el.querySelector("[data-dots]");if(!d)return;
+ d.innerHTML=pages.slice(1).map((_,j)=>`<i class="${j+1===pageIdx?"on":""}"></i>`).join("")})}
+function applyTransform(anim){const W=$("#pane-market").clientWidth||$("#viewport").clientWidth;
+ const tr=$("#track");tr.style.transition=anim?"transform .32s cubic-bezier(.25,.8,.3,1)":"none";
+ tr.style.transform=`translateX(${-pageIdx*W}px)`;updateDots()}
+function goPage(i){pageIdx=Math.max(0,Math.min(pages.length-1,i));applyTransform(true);
+ const p=pages[pageIdx];
+ if(p&&p.type==="detail"){ensureDetail(p);loadDetail(p.stock.code)}
+ const adj=pages[pageIdx+1];if(adj&&adj.type==="detail")ensureDetail(adj);
+ const adj2=pages[pageIdx-1];if(adj2&&adj2.type==="detail")ensureDetail(adj2);
+ const nx=pages[pageIdx+1];if(nx&&nx.type==="detail")prefetchMinute(nx.stock.code);
+ const pv=pages[pageIdx-1];if(pv&&pv.type==="detail")prefetchMinute(pv.stock.code)}
+async function prefetchMinute(code){if(memCache["minute:"+code])return;
+ try{await cachedFetch("minute:"+code,()=>fetchMinute(code))}catch(e){}}
+
+/* ============ 详情数据与绘制 ============ */
+function pageOf(code){return pages.find(p=>p.stock&&p.stock.code===code)}
+function renderQuoteHead(code){const p=pageOf(code),q=QUOTES[code];if(!p||!p.built||!q)return;
+ const el=p.el,set=(k,v)=>{const n=el.querySelector(`[data-f="${k}"]`);if(n)n.textContent=v};
+ const pv=el.querySelector('[data-f="price"]');pv.textContent=f2(q.price);pv.className="pv "+cls(q.pct);
+ const pc=el.querySelector('[data-f="chg"]');pc.textContent=sgn(q.chg)+"  "+sgn(q.pct)+"%";pc.className="pc "+cls(q.pct);
+ set("high",f2(q.high));set("low",f2(q.low));set("open",f2(q.open));
+ set("cap",q.cap?fmt(q.cap)+"亿":"--");set("floatCap",q.floatCap?fmt(q.floatCap)+"亿":"--");
+ set("pe",q.pe?f2(q.pe):"--");set("volRatio",f2(q.volRatio));
+ set("turnover",f2(q.turnover)+"%");set("amount",fmt(q.amount/1e8)+"亿");
+ const pos=(DATA.positions||[]).find(x=>bare(x.code)===code);
+ if(pos){const pnl=(q.price-pos.cost)*pos.shares;
+  const n=el.querySelector('[data-f="pnl"]');
+  if(n){n.textContent="浮盈 "+sgn(pnl)+"元";n.className=cls(pnl)}}
+ const book=el.querySelector("[data-book]");
+ let bh='<div class="t">五档</div>';
+ for(let i=4;i>=0;i--){const b=q.book[i];
+  bh+=`<div><span class="mut">卖${i+1}</span><span class="${cls(b.ap-q.prev)}">${f2(b.ap)}</span><span>${b.av}</span></div>`}
+ for(let i=0;i<5;i++){const b=q.book[i];
+  bh+=`<div><span class="mut">买${i+1}</span><span class="${cls(b.bp-q.prev)}">${f2(b.bp)}</span><span>${b.bv}</span></div>`}
+ book.innerHTML=bh;
+ let big=null;q.book.forEach(b=>{[["卖",b.ap,b.av],["买",b.bp,b.bv]].forEach(([d,pr,v])=>{
+  if(v&&(!big||v>big[2]))big=[d,pr,v]})});
+ el.querySelector("[data-big]").innerHTML=big?
+  `<div style="display:flex;justify-content:space-between"><span class="${big[0]==="买"?"up":"down"}">${big[0]}</span><span>${f2(big[1])}</span><span>${big[2]}手</span></div>`:"--"}
+async function loadTicks(code){const p=pageOf(code);if(!p||!p.built)return;
+ const box=p.el.querySelector("[data-ticks]");
+ if(box.dataset.loaded&&!tradingNow())return; // 已下载明细常驻，收盘后绝不重拉
+ if(box.dataset.loaded&&Date.now()-+box.dataset.loaded<45000)return;
+ try{const{data}=await cachedFetch("ticks:"+code,()=>fetchTicks(code));
+  const q=QUOTES[code],prev=q?q.prev:0;
+  box.dataset.loaded=Date.now();
+  box.innerHTML=data.map(t=>`<div><span class="mut">${t.t.slice(0,5)}</span>
+   <span class="${cls(t.price-prev)}">${f2(t.price)}</span><span>${t.vol}</span></div>`).join("")}
+ catch(e){ // 明细源不可用时用分时分钟量兜底并标注
+  try{const{data}=await cachedFetch("minute:"+code,()=>fetchMinute(code));
+   const q=QUOTES[code],prev=q?q.prev:0;
+   box.dataset.loaded=Date.now();
+   box.innerHTML='<div class="mut">分钟量</div>'+data.slice(-40).reverse().map(t=>
+    `<div><span class="mut">${t.t.slice(0,2)}:${t.t.slice(2)}</span>
+     <span class="${cls(t.price-prev)}">${f2(t.price)}</span><span>${t.vol}</span></div>`).join("")}
+  catch(e2){box.innerHTML='<div class="mut">明细暂不可用</div>'}}}
+async function loadDetail(code,force){const p=ensureDetail(pageOf(code));if(!p)return;
+ const st=detailState[code],el=p.el;
+ el.querySelectorAll(".ptab").forEach(t=>t.classList.toggle("on",t.dataset.p===st.period));
+ renderQuoteHead(code);loadTicks(code);
+ const skel=el.querySelector("[data-skel]");
+ const key=(st.period==="minute"?"minute:":st.period==="fiveday"?"fiveday:":"kline:"+st.period+":")+code;
+ const fetcher=st.period==="minute"?()=>fetchMinute(code):
+  st.period==="fiveday"?()=>fetchFiveDay(code):()=>fetchK(code,st.period);
+ const hit=memCache[key]||await cacheGet(key);
+ if(hit){ // 下载缓存命中：只读本地立即出图，零等待；增量后台静默合并后原地重绘
+  st.data=hit.data;st.dataTs=hit.ts;skel.style.display="none";scheduleDraw(code);
+  const _d=new Date(hit.ts);el.querySelector('[data-f="cache"]').textContent="本地 "+(_d.toDateString()===new Date().toDateString()?"":(_d.getMonth()+1)+"/"+_d.getDate()+" ")+_d.toTimeString().slice(0,5);
+  if(force||(tradingNow()&&Date.now()-hit.ts>45000))
+   fetchAndStore(key,fetcher).then(v=>{if(detailState[code].period===st.period){
+    st.data=v.data;st.dataTs=v.ts;scheduleDraw(code)}}).catch(()=>{});
+  return}
+ skel.style.display="flex"; // 仅从未下载过才等网络（预下载完成后不再发生）
+ try{const v=await fetchAndStore(key,fetcher);
+  st.data=v.data;st.dataTs=v.ts;skel.style.display="none";scheduleDraw(code)}
+ catch(e){skel.style.display="none";
+  const col=el.querySelector(".chartcol");
+  let err=col.querySelector(".errbox");
+  if(!err){err=document.createElement("div");err.className="errbox";col.appendChild(err)}
+  err.innerHTML=`<div>行情加载失败：${e.message||e}</div><button>重试</button>`;
+  err.querySelector("button").addEventListener("click",()=>{err.remove();loadDetail(code,true)})}}
+function ema(arr,n){const k=2/(n+1);let e=arr[0];return arr.map(v=>e=v*k+e*(1-k))}
+function macd(closes){const e12=ema(closes,12),e26=ema(closes,26);
+ const dif=closes.map((_,i)=>e12[i]-e26[i]);const dea=ema(dif,9);
+ return{dif,dea,bar:dif.map((d,i)=>(d-dea[i])*2)}}
+function ma(arr,n){const out=new Array(arr.length).fill(null);let sum=0; // 前缀和 O(n)，旧版 slice+reduce 为 O(n²) 卡顿主因之一
+ for(let i=0;i<arr.length;i++){sum+=arr[i];if(i>=n)sum-=arr[i-n];if(i>=n-1)out[i]=sum/n}return out}
+const _indCache=new WeakMap(); // 指标按数据对象缓存，缩放/平移不重算 MA/MACD
+function indicators(data,isMin){let c=_indCache.get(data);
+ if(!c){const closes=data.map(d=>isMin?d.price:d.close);
+  c={closes,mas:[5,10,20,60].map(n=>ma(closes,n)),macd:macd(closes)};_indCache.set(data,c)}
+ return c}
+function setupCanvas(cv,h){const dpr=Math.min(window.devicePixelRatio||1,2);
+ const W=cv.clientWidth||260,bw=Math.round(W*dpr),bh=Math.round(h*dpr);
+ if(cv.width!==bw||cv.height!==bh){cv.style.height=h+"px";cv.width=bw;cv.height=bh}
+ const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,W,h); // 每帧完整清屏：尺寸不变时浏览器不会自动清，漏清即叠印
+ ctx.globalAlpha=1;ctx.setLineDash([]);ctx.lineWidth=1;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+ return{ctx,W,H:h}}
+let _drawQueued=new Set();
+function scheduleDraw(code){if(_drawQueued.has(code))return;_drawQueued.add(code); // rAF合帧
+ requestAnimationFrame(()=>{_drawQueued.delete(code);drawDetail(code)})}
+function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
+ const st=detailState[code],el=p.el,data=st.data;if(!data||!data.length)return;
+ const q=QUOTES[code],prev=q?q.prev:(data[0].close||data[0].price);
+ const isMin=st.period==="minute"||st.period==="fiveday";
+ if(!st.view)st.view=isMin?{count:data.length,end:data.length}:{count:Math.min(90,data.length),end:data.length};
+ st.view.count=Math.max(10,Math.min(data.length,st.view.count));
+ st.view.end=Math.max(st.view.count,Math.min(data.length,st.view.end));
+ const end=st.view.end,start=end-st.view.count,view=data.slice(start,end);
+ const main=el.querySelector("[data-main]");main.style.height="262px";
+ const{ctx,W,H}=setupCanvas(main,262);
+ const padR=44,plotW=W-padR,priceH=196,volTop=206,volH=48;
+ let mn,mx;
+ mn=Infinity;mx=-Infinity;
+ for(const d of view){const lo=isMin?d.price:d.low,hi=isMin?d.price:d.high;
+  if(lo<mn)mn=lo;if(hi>mx)mx=hi}
+ if(isMin){if(prev<mn)mn=prev;if(prev>mx)mx=prev;
+  if(q&&q.limitUp>0)mx=Math.max(mx,Math.min(mx,prev*1.02))}
+ const pos=(DATA.positions||[]).find(x=>bare(x.code)===code);
+ if(pos){mn=Math.min(mn,pos.cost);mx=Math.max(mx,pos.cost)}
+ if(mx-mn<1e-6){mx+=.01;mn-=.01}
+ const pad=(mx-mn)*.06;mx+=pad;mn-=pad;
+ const X=i=>plotW*(view.length===1?.5:i/(view.length-1||1));
+ const Y=v=>8+(mx-v)/(mx-mn)*(priceH-16);
+ ctx.font="10px sans-serif";
+ for(let g=0;g<=4;g++){const v=mn+(mx-mn)*g/4,y=Y(v);
+  ctx.strokeStyle="#1c2733";ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW,y);ctx.stroke();
+  ctx.fillStyle=v>=prev?"#f85149":"#3fb950";ctx.fillText(f2(v),plotW+4,y+3)}
+ if(isMin){ctx.strokeStyle="#3a4656";ctx.setLineDash([4,4]);ctx.beginPath();
+  ctx.moveTo(0,Y(prev));ctx.lineTo(plotW,Y(prev));ctx.stroke();ctx.setLineDash([]);
+  if(q&&q.limitUp>0&&q.limitUp<mx){ctx.strokeStyle="rgba(248,81,73,.5)";ctx.beginPath();
+   ctx.moveTo(0,Y(q.limitUp));ctx.lineTo(plotW,Y(q.limitUp));ctx.stroke()}
+  if(q&&q.limitDown>0&&q.limitDown>mn){ctx.strokeStyle="rgba(63,185,80,.5)";ctx.beginPath();
+   ctx.moveTo(0,Y(q.limitDown));ctx.lineTo(plotW,Y(q.limitDown));ctx.stroke()}
+  const step=Math.max(1,Math.floor(view.length/plotW)); // 降采样到像素宽，五日1200点不全画
+  ctx.beginPath();for(let i=0;i<view.length;i+=step){const d=view[i];
+   i?ctx.lineTo(X(i),Y(d.price)):ctx.moveTo(X(i),Y(d.price))}
+  ctx.lineTo(X(view.length-1),Y(view[view.length-1].price));
+  ctx.strokeStyle="#e6edf3";ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();for(let i=0;i<view.length;i+=step){const d=view[i];
+   i?ctx.lineTo(X(i),Y(d.avg)):ctx.moveTo(X(i),Y(d.avg))}
+  ctx.lineTo(X(view.length-1),Y(view[view.length-1].avg));
+  ctx.strokeStyle="#d29922";ctx.lineWidth=1.2;ctx.stroke();
+  const last=view[view.length-1];
+  ctx.fillStyle="#8b98a5";
+  ctx.fillText("均价 "+f2(last.avg)+" 最新 "+f2(last.price)+" "+sgn((last.price/prev-1)*100)+"%",4,14);
+  ctx.fillText(view[0].t,2,H-2);
+  const et2=String(view[view.length-1].t),ew2=ctx.measureText(et2).width;
+  if(ew2+ctx.measureText(String(view[0].t)).width<plotW-8)ctx.fillText(et2,plotW-ew2,H-2)}
+ else{const ind=indicators(data,false);
+  const mas=[[5,"#e6edf3"],[10,"#d29922"],[20,"#bc8cff"],[60,"#3fb950"]];
+  const bw=Math.max(1,plotW/view.length*.65);
+  view.forEach((d,i)=>{const up=d.close>=d.open,col=up?"#f85149":"#3fb950";
+   ctx.strokeStyle=col;ctx.fillStyle=col;
+   ctx.beginPath();ctx.moveTo(X(i),Y(d.high));ctx.lineTo(X(i),Y(d.low));ctx.stroke();
+   const y1=Y(Math.max(d.open,d.close)),y2=Y(Math.min(d.open,d.close));
+   ctx.fillRect(X(i)-bw/2,y1,bw,Math.max(1,y2-y1))});
+  mas.forEach(([n,col],mi)=>{const m=ind.mas[mi];ctx.strokeStyle=col;ctx.lineWidth=1;
+   ctx.beginPath();let started=false;
+   for(let i=start;i<end;i++){if(m[i]==null)continue;
+    const x=X(i-start),y=Y(m[i]);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}
+   ctx.stroke()});
+  let lx=4;mas.forEach(([n,col])=>{ctx.fillStyle=col;const t="MA"+n;
+   ctx.fillText(t,lx,14);lx+=ctx.measureText(t).width+10}); // 只标名不带值，避免窄屏挤进价格轴
+  ctx.fillStyle="#8b98a5";ctx.fillText(view[0].t,2,H-2);
+  const et=String(view[view.length-1].t),ew=ctx.measureText(et).width;
+  if(ew+ctx.measureText(String(view[0].t)).width<plotW-8)ctx.fillText(et,plotW-ew,H-2);
+  // B/S 标记
+  (DATA.trades||[]).filter(t=>bare(t.code)===code).forEach(t=>{
+   const day=t.time.slice(0,10);const i=view.findIndex(d=>String(d.t).startsWith(day));
+   if(i<0)return;const buy=t.side.includes("买");
+   ctx.fillStyle=buy?"#f85149":"#3fb950";ctx.font="bold 11px sans-serif";
+   ctx.fillText(buy?"B":"S",X(i)-3,Y(view[i].low)+14);ctx.font="10px sans-serif"})}
+ if(pos){ctx.strokeStyle="#d29922";ctx.setLineDash([5,4]);ctx.beginPath();
+  ctx.moveTo(0,Y(pos.cost));ctx.lineTo(plotW,Y(pos.cost));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#d29922";const ct="成本 "+pos.cost;
+  ctx.fillText(ct,plotW-ctx.measureText(ct).width-4,Math.max(26,Y(pos.cost)-3));
+  const stop=parseFloat(pos.stopLoss);
+  if(stop&&stop>mn){ctx.strokeStyle="#f85149";ctx.setLineDash([2,3]);ctx.beginPath();
+   ctx.moveTo(0,Y(stop));ctx.lineTo(plotW,Y(stop));ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle="#f85149";const stt="止损 "+stop;
+   ctx.fillText(stt,plotW-ctx.measureText(stt).width-4,Y(stop)+11)}}
+ // 量柱
+ let vmax=1;for(const d of view)if((d.vol||0)>vmax)vmax=d.vol;
+ const vstep=Math.max(1,Math.floor(view.length/plotW));
+ for(let i=0;i<view.length;i+=vstep){const d=view[i];const h=(d.vol||0)/vmax*volH;
+  const up=isMin?(i===0?d.price>=prev:d.price>=view[i-1].price):d.close>=d.open;
+  ctx.fillStyle=up?"rgba(248,81,73,.75)":"rgba(63,185,80,.75)";
+  const bw=Math.max(1,plotW/view.length*.65);
+  ctx.fillRect(X(i)-bw/2,volTop+volH-h,Math.max(bw,vstep*plotW/view.length*.65),h)}
+ // 十字线
+ if(st.cross!=null&&view[st.cross]){const i=st.cross,d=view[i];
+  ctx.strokeStyle="#5b6b7d";ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(X(i),0);ctx.lineTo(X(i),H);ctx.stroke();ctx.setLineDash([]);
+  const ro=el.querySelector("[data-readout]");
+  ro.textContent=isMin?`${d.t} 价 ${f2(d.price)} 均 ${f2(d.avg)} 量 ${d.vol}手`
+   :`${d.t} 开${f2(d.open)} 高${f2(d.high)} 低${f2(d.low)} 收${f2(d.close)} ${sgn((d.close/d.open-1)*100)}% 量${fmt(d.vol)}手`}
+ drawMacd(code,view,start,end,isMin);drawVolPanel(code,view,isMin)}
+function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState[code];
+ const cv=p.el.querySelector("[data-macd]");const{ctx,W,H}=setupCanvas(cv,66);
+ const m=indicators(st.data,isMin).macd;const dif=m.dif.slice(start,end),dea=m.dea.slice(start,end),bar=m.bar.slice(start,end);
+ let mx=1e-6;for(let i=0;i<bar.length;i++){const a=Math.abs(bar[i]),b=Math.abs(dif[i]);
+  if(a>mx)mx=a;if(b>mx)mx=b}
+ const X=i=>W*(view.length===1?.5:i/(view.length-1||1)),Y=v=>H/2-v/mx*(H/2-4);
+ ctx.strokeStyle="#2c3a4c";ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+ const step=Math.max(1,Math.floor(view.length/W));
+ for(let i=0;i<bar.length;i+=step){const b=bar[i];
+  ctx.fillStyle=b>=0?"rgba(248,81,73,.8)":"rgba(63,185,80,.8)";
+  const bw=Math.max(1,step*W/view.length*.6);
+  ctx.fillRect(X(i)-bw/2,Math.min(Y(b),H/2),bw,Math.max(1,Math.abs(Y(b)-H/2)))}
+ [[dif,"#e6edf3"],[dea,"#d29922"]].forEach(([arr,col])=>{ctx.strokeStyle=col;ctx.lineWidth=1;
+  ctx.beginPath();for(let i=0;i<arr.length;i+=step){const v=arr[i];
+   i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v))}
+  ctx.lineTo(X(arr.length-1),Y(arr[arr.length-1]));ctx.stroke()});
+ p.el.querySelector("[data-macdlab]").textContent=
+  `MACD DIFF ${f2(dif[dif.length-1])} DEA ${f2(dea[dea.length-1])}`}
+function drawVolPanel(code,view,isMin){const p=pageOf(code);
+ const cv=p.el.querySelector("[data-vol]");const{ctx,W,H}=setupCanvas(cv,66);
+ const vols=view.map(d=>d.vol||0);const avg=vols.reduce((a,b)=>a+b,0)/(vols.length||1)||1;
+ const ratios=vols.map(v=>v/avg);const mx=Math.max(...ratios,1);
+ const X=i=>W*(view.length===1?.5:i/(view.length-1||1));
+ const step=Math.max(1,Math.floor(view.length/W));
+ for(let i=0;i<ratios.length;i+=step){const r=ratios[i];const h=r/mx*(H-8);
+  ctx.fillStyle=r>=1?"rgba(210,153,34,.85)":"rgba(91,107,125,.7)";
+  const bw=Math.max(1,step*W/view.length*.6);ctx.fillRect(X(i)-bw/2,H-h,bw,h)}
+ ctx.strokeStyle="#3a4656";ctx.setLineDash([3,3]);const y=H-1/mx*(H-8);
+ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);
+ p.el.querySelector("[data-vollab]").textContent=
+  (isMin?"分时量 · 量比(相对均量) ":"量比(相对均量) ")+f2(ratios[ratios.length-1])}
+function zoomDetail(code,factor,anchorRatio){const st=detailState[code];
+ if(!st.data)return;if(factor===0){st.view=null;st.cross=null;drawDetail(code);return}
+ if(!st.view)drawDetail(code);
+ const v=st.view,old=v.count;
+ v.count=Math.max(10,Math.min(st.data.length,Math.round(old*factor)));
+ const anchor=anchorRatio==null?.5:anchorRatio;
+ const anchorIdx=v.end-old+old*anchor;
+ v.end=Math.round(anchorIdx+v.count*(1-anchor));
+ v.end=Math.max(v.count,Math.min(st.data.length,v.end));
+ scheduleDraw(code)}
+
+/* ============ 手势：滑页 / 图表缩放平移十字线 ============ */
+function bindChartGestures(el,code){const cv=el.querySelector("[data-main]");
+ const pts=new Map();let startX=0,startY=0,startT=0,lastX=0,pinchD=0,longTimer=null,crossMode=false,moved=false;
+ cv.addEventListener("pointerdown",e=>{window.__gesturing=true;cv.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===1){startX=lastX=e.clientX;startY=e.clientY;startT=Date.now();moved=false;crossMode=false;
+   longTimer=setTimeout(()=>{crossMode=true;setCross(e)},450)}
+  if(pts.size===2){clearTimeout(longTimer);const a=[...pts.values()];
+   pinchD=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
+ cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const st=detailState[code];
+  if(pts.size===2){const a=[...pts.values()];
+   const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+   if(pinchD>0&&Math.abs(d-pinchD)>4){const rect=cv.getBoundingClientRect();
+    const midX=(a[0].x+a[1].x)/2;
+    zoomDetail(code,pinchD/d,Math.max(0,Math.min(1,(midX-rect.left)/rect.width)));
+    pinchD=d;moved=true}return}
+  const dx=e.clientX-startX,dy=e.clientY-startY;
+  if(Math.abs(dx)>6||Math.abs(dy)>6){moved=true;if(Math.abs(dx)>14)clearTimeout(longTimer)}
+  if(crossMode){setCross(e);return}
+  if(st.data&&st.view&&Math.abs(e.clientX-lastX)>=2){
+   const rect=cv.getBoundingClientRect();
+   const perBar=rect.width/st.view.count;
+   const shift=Math.round((lastX-e.clientX)/perBar);
+   if(shift!==0){st.view.end=Math.max(st.view.count,
+     Math.min(st.data.length,st.view.end+shift));lastX=e.clientX;scheduleDraw(code)}}});
+ function setCross(e){const st=detailState[code];if(!st.data||!st.view)return;
+  const rect=cv.getBoundingClientRect();
+  const ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/(rect.width-44)));
+  st.cross=Math.round(ratio*(st.view.count-1));scheduleDraw(code)}
+ function end(e){pts.delete(e.pointerId);clearTimeout(longTimer);
+  if(pts.size===0){window.__gesturing=false;const dx=e.clientX-startX,dt=Date.now()-startT;
+   if(!crossMode&&Math.abs(dx)>64&&dt<280)goPage(pageIdx+(dx<0?1:-1));
+   if(crossMode){/* 保留十字读数 */}
+   pinchD=0}}
+ cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+ cv.addEventListener("wheel",e=>{e.preventDefault();
+  const rect=cv.getBoundingClientRect();
+  zoomDetail(code,e.deltaY>0?1.18:0.85,(e.clientX-rect.left)/rect.width)},{passive:false});
+ let lastTap=0;
+ cv.addEventListener("click",()=>{const now=Date.now();
+  if(now-lastTap<320)zoomDetail(code,0.55);lastTap=now})}
+(function bindSwipe(){const vp=$("#viewport");let sx=0,sy=0,dx=0,lock=null,pid=null;
+ vp.addEventListener("pointerdown",e=>{
+  if(activePane!=="market")return;
+  if(e.target.closest("canvas,button,.tab,.ptab,.sortbtn,.srow,[data-noswipe],[data-back]"))return;
+  pid=e.pointerId;sx=e.clientX;sy=e.clientY;dx=0;lock=null});
+ vp.addEventListener("pointermove",e=>{if(e.pointerId!==pid)return;
+  const mx=e.clientX-sx,my=e.clientY-sy;
+  if(!lock&&Math.abs(mx)>8)lock=Math.abs(mx)>Math.abs(my)*1.2?"h":"v";
+  if(lock!=="h")return;dx=mx;
+  const W=$("#pane-market").clientWidth||vp.clientWidth;let x=-pageIdx*W+dx;
+  if(pageIdx===0&&dx>0)x=dx*.35;
+  if(pageIdx===pages.length-1&&dx<0)x=-pageIdx*W+dx*.35;
+  const tr=$("#track");tr.style.transition="none";tr.style.transform=`translateX(${x}px)`});
+ function end(e){if(e.pointerId!==pid)return;pid=null;
+  if(lock==="h"){const W=$("#pane-market").clientWidth||vp.clientWidth;
+   if(dx<-W*.22)pageIdx=Math.min(pages.length-1,pageIdx+1);
+   else if(dx>W*.22)pageIdx=Math.max(0,pageIdx-1);
+   goPage(pageIdx)}}
+ vp.addEventListener("pointerup",end);vp.addEventListener("pointercancel",end)})();
+
+/* ============ 下载缓存：预下载全部名单行情落本地库 ============ */
+const DL={total:0,done:0,running:false,queue:[],active:0};
+function dlStatus(){const el=$("#dlInfo");if(!el)return;
+ el.textContent=DL.total?(DL.done>=DL.total?"已全部下载 "+DL.total+" 项 · 点开零等待":
+  "下载中 "+DL.done+"/"+DL.total):"准备中…"}
+function queueDownload(key,fetcher,onDone,force){
+ if(!force&&(memCache[key]||inflight.has(key))){if(onDone&&memCache[key])onDone();return}
+ DL.queue.push({key,fetcher,onDone,force});pumpDownload()}
+function pumpDownload(){ // 并发3 + 每批让出主线程，下载绝不阻塞点击/滚动
+ while(DL.active<3&&DL.queue.length){const job=DL.queue.shift();DL.active++;
+  (async()=>{try{if(!job.force){const hit=await cacheGet(job.key);
+      if(hit){DL.done++;dlStatus();if(job.onDone)job.onDone();return}}
+     await fetchAndStore(job.key,job.fetcher);DL.done++}
+    catch(e){DL.done++}
+    finally{DL.active--;dlStatus();if(job.onDone)job.onDone();
+     setTimeout(pumpDownload,0)}})()}}
+function downloadAll(force){ // 自选+持仓+盯盘全部：分时/逐笔/日K优先，其余周期空闲续下
+ const codes=[...new Set(Object.values(lists()).flat().map(x=>x.code))];
+ const jobs=[];
+ codes.forEach(c=>{jobs.push(["minute:"+c,()=>fetchMinute(c)]);
+  jobs.push(["ticks:"+c,()=>fetchTicks(c)]);
+  jobs.push(["kline:day:"+c,()=>fetchK(c,"day")])});
+ codes.forEach(c=>{jobs.push(["fiveday:"+c,()=>fetchFiveDay(c)]);
+  ["week","month","m5","m15","m30","m60"].forEach(per=>
+   jobs.push(["kline:"+per+":"+c,()=>fetchK(c,per)]))});
+ DL.total=jobs.length;DL.done=0;dlStatus();
+ jobs.forEach(([k,f],i)=>{ // 分片入队，避免一次塞满主线程
+  if(i<codes.length*3)queueDownload(k,f,null,force);
+  else idle(()=>queueDownload(k,f,null,force))})}
+
+/* ============ 账户数据同步（远程 data.json -> 本地库） ============ */
+async function loadData(){
+ try{const r=await fetchT("/api/data?t="+Date.now(),6000);
+  if(r.ok){const fresh=await r.json();
+   if(fresh&&fresh.version&&(!DATA||cmpVersion(fresh.version,DATA.version||"0")>=0)){
+    const sig=JSON.stringify([fresh.watchlist,fresh.watchStocks,fresh.positions]);
+    const oldSig=DATA?JSON.stringify([DATA.watchlist,DATA.watchStocks,DATA.positions]):"";
+    if(DATA){["watchlist","watchStocks"].forEach(k=>{if(!fresh[k]&&DATA[k])fresh[k]=DATA[k]})}
+    DATA=fresh;cacheSet("account",DATA);lastAccountTs=Date.now();renderSync();
+    if(sig!==oldSig&&pages.length)buildPages(pages[pageIdx]&&pages[pageIdx].stock?pages[pageIdx].stock.code:null);
+    else if(pages.length)renderAccount();
+    return}}}catch(e){}
+ const results=await Promise.allSettled(REMOTE_DATA_URLS.map(async u=>{
+  const res=await fetchT(u+"?t="+Date.now(),8000);
+  if(!res.ok)throw new Error("HTTP "+res.status);return res.json()}));
+ const datas=results.filter(r=>r.status==="fulfilled").map(r=>r.value);
+ if(datas.length){datas.sort((a,b)=>cmpVersion(b.version||"0",a.version||"0"));
+  const fresh=datas[0];
+  if(!DATA||cmpVersion(fresh.version||"0",DATA.version||"0")>=0){
+   const sig=JSON.stringify([fresh.watchlist,fresh.watchStocks,fresh.positions]);
+   const oldSig=DATA?JSON.stringify([DATA.watchlist,DATA.watchStocks,DATA.positions]):"";
+   if(DATA){["watchlist","watchStocks"].forEach(k=>{if(!fresh[k]&&DATA[k])fresh[k]=DATA[k]})}
+   DATA=fresh;cacheSet("account",DATA);lastAccountTs=Date.now();renderSync();
+   if(sig!==oldSig&&pages.length)buildPages(pages[pageIdx]&&pages[pageIdx].stock?pages[pageIdx].stock.code:null);
+   else if(pages.length)renderAccount()}
+  return}
+ if(!DATA){const hit=await cacheGet("account");
+  if(hit)DATA=hit.data;
+  else{try{DATA=await(await fetch("data.json")).json()}catch(e){DATA={positions:[],trades:[],rules:[]}}}
+  if(pages.length)buildPages()}}
+async function refreshQuotes(){try{
+  const codes=allCodes();
+  const hit=await cacheGet("quotes");
+  if(hit&&!Object.keys(QUOTES).length){QUOTES=hit.data;renderAccount();
+   pages.forEach(p=>{if(p.type==="detail")renderQuoteHead(p.stock.code)})}
+  const fresh=await fetchQuotes(codes);
+  if(Object.keys(fresh).length){QUOTES=Object.assign({},QUOTES,fresh);
+   cacheSet("quotes",QUOTES);lastQuoteTs=Date.now();renderSync();renderAccount();
+   pages.forEach(p=>{if(p.type==="detail")renderQuoteHead(p.stock.code)})}
+ }catch(e){}}
+
+/* ============ 热更新（独立站） ============
+   站点文件改动后刷新即新版（服务端 no-cache+ETag）；检查更新拉 /api/version
+   与远程 manifest 比对：服务端版本更新则自动刷新加载新版；data.json 每60秒同步。 */
+let checking=false;
+async function checkUpdate(manual){const msg=$("#msg"),btn=$("#checkUpdate");
+ if(!msg||checking)return;checking=true;if(btn)btn.disabled=true;
+ try{if(manual)msg.textContent="已点击，正在检查更新…";
+  let serverVer=null,dataVer=null;
+  try{const r=await fetchT("/api/version?t="+Date.now(),5000);
+   if(r.ok){const j=await r.json();serverVer=j.siteVersion;dataVer=j.dataVersion}}catch(e){}
+  let manifestVer=null;
+  const results=await Promise.allSettled(UPDATE_MANIFEST_URLS.map(async url=>{
+   const res=await fetchT(url+"?t="+Date.now(),8000);
+   if(!res.ok)throw new Error("HTTP "+res.status);return res.json()}));
+  const manifests=results.filter(r=>r.status==="fulfilled").map(r=>r.value);
+  if(manifests.length){manifests.sort((a,b)=>cmpVersion(b.version||"0",a.version||"0"));
+   manifestVer=manifests[0].version}
+  await loadData();
+  if(serverVer&&cmpVersion(serverVer,APP_VERSION)>0){
+   msg.textContent="发现独立站新版 "+serverVer+"，正在刷新加载…";
+   setTimeout(()=>location.reload(),600);return}
+  msg.textContent="已是最新版 独立站 "+APP_VERSION+
+   (dataVer?" · 数据 "+dataVer:"")+
+   (manifestVer?" · 远程清单 "+manifestVer:"")+"（刷新页面即加载最新站点文件）";
+ }catch(e){msg.textContent="检查更新失败："+(e.message||e)+"（可重试）"}
+ finally{checking=false;if(btn)btn.disabled=false}}
+
+/* ============ 启动 ============ */
+(async function init(){
+ await DB.open();
+ const boot=await DB.getMany(["account","quotes"]); // 首屏必需数据一次批量读
+ if(boot.account){memCache.account=boot.account;DATA=boot.account.data}
+ if(boot.quotes){memCache.quotes=boot.quotes;QUOTES=boot.quotes.data||{}}
+ if(!DATA){try{DATA=await(await fetch("data.json")).json()}catch(e){DATA={positions:[],trades:[],rules:[]}}}
+ buildStaticPanes();buildPages();switchTab("home"); // 先渲染首屏
+ idle(()=>{loadData().then(()=>downloadAll(false));refreshQuotes();checkUpdate(false)});
+ // 不再按时间清理缓存：已下载数据常驻本地库
+ setInterval(loadData,60000);          // 账户/自选/持仓同步
+ setInterval(refreshQuotes,20000);     // 报价/五档/指数
+ setInterval(()=>{const p=pages[pageIdx]; // 交易时段当前详情后台增量合并（不阻塞）
+  if(p&&p.type==="detail"&&tradingNow()&&!window.__gesturing)loadDetail(p.stock.code,false)},30000);
+ window.addEventListener("resize",()=>{applyTransform(false);
+  const p=pages[pageIdx];if(p&&p.type==="detail")drawDetail(p.stock.code)});
+})();
+</script>
+</body>
+</html>
