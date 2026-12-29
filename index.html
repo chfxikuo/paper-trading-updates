@@ -66,7 +66,7 @@ button:disabled{opacity:.5}
 .tabs{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .tab{flex:1;text-align:center;padding:9px 0;border-radius:9px;background:#141b24;border:1px solid #223041;font-size:14px}
 .tab.on{background:#1f6feb;border-color:#1f6feb;font-weight:700}
-.sortbtn{padding:9px 10px;border-radius:9px;background:#141b24;border:1px solid #223041;font-size:12px;color:#8b98a5}
+.sortbtn{padding:9px 10px;border-radius:9px;background:#141b24;border:1px solid #223041;font-size:12px;color:#8b98a5;white-space:nowrap;cursor:pointer}
 .sortbtn.on{color:#fff;border-color:#1f6feb}
 .srow{display:flex;align-items:center;gap:8px;background:#141b24;border:1px solid #223041;border-radius:11px;padding:9px 10px;margin-bottom:7px}
 .srow .nm{width:92px;flex:none}.srow .nm b{font-size:15px;display:block}
@@ -93,11 +93,18 @@ button:disabled{opacity:.5}
 #mainChart{height:262px}
 .subchart{height:66px;margin-top:5px}
 .panelab{font-size:10px;color:#8b98a5;margin:5px 0 2px}
-.rail{width:94px;flex:none;font-size:11px}
+.rail{width:102px;flex:none;font-size:11px}
+.listhead,.holdhead{display:flex;align-items:center;gap:8px;padding:2px 10px 6px;color:#8b98a5;font-size:11px}
+.listhead .nm{width:92px;flex:none}.listhead .sp{flex:1;text-align:center}.listhead .pc{width:76px;flex:none;text-align:center}
+.holdhead{padding:0 0 6px}.holdhead .nm{flex:1}.holdhead .sp{width:84px;flex:none;text-align:center}.holdhead .pc{text-align:right}
+.tickhead,.bookhead{display:flex;justify-content:space-between;padding:2px 0 4px;color:#8b98a5;font-size:10px;border-bottom:1px solid #1c2733;margin-bottom:3px;white-space:nowrap}
+.book div span,.tickbox div span,.tickhead span,.bookhead span{white-space:nowrap}
+.book div span:last-child,.tickbox div span:last-child,.tickhead span:last-child,.bookhead span:last-child{text-align:right;min-width:34px}
+.dots .dotlab{display:block;color:#8b98a5;font-size:11px;margin-top:3px}
 .rail .box{background:#0e141d;border:1px solid #1c2733;border-radius:8px;padding:6px;margin-bottom:6px}
 .rail .t{color:#8b98a5;font-size:10px;margin-bottom:4px}
 .book div,.tickbox div{display:flex;justify-content:space-between;padding:1.5px 0;font-variant-numeric:tabular-nums}
-.tickbox{height:154px;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+.tickbox{height:178px;overflow-y:auto;touch-action:pan-y;scrollbar-width:none;padding-bottom:6px}
 .tickbox::-webkit-scrollbar{display:none}
 .skel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8b98a5;font-size:13px;background:linear-gradient(100deg,#0e141d 40%,#16202e 50%,#0e141d 60%);background-size:200% 100%;animation:sh 1.2s infinite;border-radius:8px;z-index:3}
 @keyframes sh{to{background-position:-200% 0}}
@@ -108,7 +115,7 @@ button:disabled{opacity:.5}
 .zoomrow{display:flex;gap:6px;margin-top:6px}
 .zoomrow button{flex:1;padding:7px 0;background:#141b24;border:1px solid #223041;font-size:13px}
 .dots{text-align:center;margin-top:8px}
-.dots i{display:inline-block;width:6px;height:6px;border-radius:3px;background:#2c3a4c;margin:0 3px}
+.dots i{display:inline-block;width:6px;height:6px;border-radius:3px;background:#2c3a4c;margin:0 3px;cursor:pointer;vertical-align:middle}
 .dots i.on{background:#1f6feb;width:14px}
 .cachetag{font-size:10px;color:#8b98a5}
 @media(min-width:900px){ /* 桌面外观：居中限宽不拉伸、图表加高、右栏加宽、hover/手型 */
@@ -143,7 +150,7 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.10"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const APP_VERSION="1.0.11"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
 const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
@@ -164,6 +171,23 @@ const secid=c=>(prefix(c)==="sh"?"1.":"0.")+c;
 const bare=c=>String(c).replace(/\.(SH|SZ)$/i,"");
 function tradingNow(){const d=new Date(),m=d.getHours()*60+d.getMinutes(),w=d.getDay();
  return w>=1&&w<=5&&((m>=570&&m<=690)||(m>=780&&m<=900))}
+/* 时间戳唯一格式：YYYY-MM-DD HH:MM:SS 北京时间，三处/详情缓存标共用 */
+function fmtTs(ts){if(!ts)return"--";
+ return new Date(ts).toLocaleString("zh-CN",{hour12:false,timeZone:"Asia/Shanghai",
+  year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})
+  .replace(/\//g,"-")+" 北京时间"}
+function parseTs(v){if(!v)return 0;const t=String(v);
+ let m=t.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+ if(m)return Date.parse(m[1]+"-"+m[2]+"-"+m[3]+"T"+m[4]+":"+m[5]+":"+(m[6]||"00")+"+08:00")||0;
+ m=t.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+ if(m)return Date.parse(m[1]+"-"+m[2]+"-"+m[3]+"T"+m[4]+":"+m[5]+":"+m[6]+"+08:00")||0;
+ return 0}
+function quoteTsOf(quotes){let mx=0;for(const c in quotes||{}){const t=parseTs(quotes[c]&&quotes[c].time);if(t>mx)mx=t}return mx}
+function fmtCrossT(d){const t=String(d.t); // 十字线时间带冒号
+ let m=t.match(/^(\d{2})-(\d{2})\s+(\d{2})(\d{2})$/);if(m)return m[1]+"-"+m[2]+" "+m[3]+":"+m[4];
+ m=t.match(/^(\d{2})(\d{2})$/);if(m)return m[1]+":"+m[2];
+ m=t.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/);if(m)return m[1]+" "+m[2];
+ return t.slice(0,10)}
 
 /* ============ 本地数据库（IndexedDB）：公开源行情 + 账户/名单 ============
    存：quotes(报价/五档/指数) minute(分时) fiveday kline(各周期) ticks(逐笔) account(data.json)
@@ -235,7 +259,7 @@ async function fetchQuotesDirect(codes){ // 腾讯报价：现价/涨跌/高低�
  txt.split(";").forEach(line=>{const m=line.match(/v_(\w+)="([^"]*)"/);if(!m)return;
   const f=m[2].split("~");const code=f[2];if(!code)return;
   const book=[];for(let i=0;i<5;i++){book.push({bp:+f[9+i*2],bv:+f[10+i*2],ap:+f[19+i*2],av:+f[20+i*2]})}
-  out[code]={name:f[1],code,price:+f[3],prev:+f[4],open:+f[5],vol:+f[6],time:f[30],
+  out[code]={name:f[1],code,price:+f[3],prev:+f[4],open:+f[5],vol:+f[6],time:/^\d{14}$/.test(f[30])?f[30].slice(0,4)+"-"+f[30].slice(4,6)+"-"+f[30].slice(6,8)+" "+f[30].slice(8,10)+":"+f[30].slice(10,12)+":"+f[30].slice(12,14):f[30],
    chg:+f[31],pct:+f[32],high:+f[33],low:+f[34],amount:+f[37]*10000,turnover:+f[38],
    pe:+f[39],floatCap:+f[44],cap:+f[45],limitUp:+f[47],limitDown:+f[48],volRatio:+f[49],
    avg:+f[51],book};});
@@ -299,7 +323,7 @@ async function fetchTicks(code){ // 服务端代理优先（VM东财不通时前
  try{if(!HAS_API)throw 0;const r=await fetchT("/api/ticks?code="+code,4000);
   if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return cleanTicks(j.rows)}}catch(e){}
  const url="https://push2.eastmoney.com/api/qt/stock/details/get?secid="+secid(code)
-  +"&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3,f4&fields2=f51,f52,f53,f54,f55&pos=-80";
+  +"&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3,f4&fields2=f51,f52,f53,f54,f55&pos=-500";
  const res=await fetchT(url,4000);const j=await res.json();
  const rows=j&&j.data&&j.data.details;if(!rows||!rows.length)throw new Error("无明细");
  return cleanTicks(rows.map(r=>{const p=r.split(",");return{t:p[0],price:+p[1],vol:Math.round(+p[2]),dir:+p[4]}}).reverse())}
@@ -318,10 +342,14 @@ async function cachedFetch(key,fetcher,force){
  catch(e){if(hit)return{data:hit.data,ts:hit.ts,cached:true,stale:true};throw e}}
 
 /* ============ 状态 ============ */
-let DATA=null,QUOTES={},tab="watch",sortDesc=false,pageIdx=0,pages=[];
+let DATA=null,QUOTES={},tab="watch",sortMode=0,pageIdx=0,pages=[]; // sortMode 0默认 1涨幅↓ -1涨幅↑
 const detailState={}; // code -> {period,view:{count,end},cross}
-let curPeriod="minute"; // 滑页换股保留当前周期，不重置分时
-const READOUT_DEFAULT="长按十字线 · 双指缩放 · 拖动看历史 · 滑到边再滑换股";
+let curPeriod=(()=>{try{const v=localStorage.getItem("curPeriod");
+ return["minute","fiveday","day","week","month","m5","m15","m30","m60"].includes(v)?v:"minute"}catch(e){return"minute"}})(); // 滑页/点进/刷新保留当前周期，不重置分时
+function setPeriod(per){curPeriod=per;try{localStorage.setItem("curPeriod",per)}catch(e){}}
+function sortLabel(){return sortMode===1?"涨幅排序 ↓":sortMode===-1?"涨幅排序 ↑":"涨幅排序"}
+function sortTitle(){return sortMode===1?"当前涨幅从高到低，点击改从低到高":sortMode===-1?"当前涨幅从低到高，点击恢复默认顺序":"当前默认顺序，点击按涨幅从高到低"}
+const READOUT_DEFAULT="悬停/长按看十字线 · 双指/滚轮缩放 · 拖动看历史 · 滑到边再滑换股";
 function clearCross(code){const st=detailState[code];const had=st&&st.cross!=null;
  if(st)st.cross=null;
  const p=pages.find(x=>x.stock&&x.stock.code===code);
@@ -331,7 +359,9 @@ const INDICES=[{name:"上证指数",code:"000001",tcode:"sh000001"},{name:"深�
 function lists(){const pos=(DATA.positions||[]).map(p=>({name:p.name,code:bare(p.code)}));
  return{watch:DATA.watchlist||[],pos,watchStocks:DATA.watchStocks||[]}}
 function curList(){let l=lists()[tab].slice();
- if(sortDesc)l.sort((a,b)=>((QUOTES[b.code]||{}).pct||-999)-((QUOTES[a.code]||{}).pct||-999));
+ if(sortMode!==0)l.sort((a,b)=>{const pa=(QUOTES[a.code]||{}).pct,pb=(QUOTES[b.code]||{}).pct;
+  if(pa==null&&pb==null)return 0;if(pa==null)return 1;if(pb==null)return-1;
+  return sortMode===1?pb-pa:pa-pb});
  return l}
 function allCodes(){const s=new Set(INDICES.map(i=>i.code));
  Object.values(lists()).flat().forEach(x=>s.add(x.code));return[...s]}
@@ -373,15 +403,16 @@ function homePaneHTML(){return `
   <div class="row"><span>持仓市值</span><b id="positionValue">--</b></div>
   <div class="row"><span>收益率</span><b id="returnPct">--</b></div>
   <div class="bar"><i id="progressBar"></i></div><div class="label" id="progressText"></div></div>
- <div class="card"><h2>持仓概览</h2><div id="holdings"></div></div>`}
+ <div class="card"><h2>持仓概览</h2><div class="holdhead"><span class="nm">持仓</span><span class="sp">分时</span><span class="pc">现价 · 浮盈</span></div><div id="holdings"></div></div>`}
 function marketListHTML(){return `
  <h1>行情</h1><div class="sub">自选 / 持仓 / 盯盘 · 点股票看详情，左右滑换股</div>
  <div class="idxbar" id="idxbar">${INDICES.map(i=>`<div class="idx"><div class="n">${i.name}</div><div class="v" id="idx-${i.code}">--</div><div class="p" id="idxp-${i.code}">--</div></div>`).join("")}</div>
  <div class="tabs">
   <div class="tab" data-tab="watch">自选股</div><div class="tab" data-tab="pos">持仓股</div>
   <div class="tab" data-tab="watchStocks">盯盘股</div>
-  <div class="sortbtn" id="sortBtn">涨幅排序</div>
+  <div class="sortbtn" id="sortBtn" title="${sortTitle()}">${sortLabel()}</div>
  </div>
+ <div class="listhead"><span class="nm">股票</span><span class="sp">分时</span><span class="pc">涨幅 · 现价</span></div>
  <div id="slist"></div>`}
 let tradeView="query";
 function tradePaneHTML(){return `
@@ -447,14 +478,14 @@ function renderTrade(){if(!DATA||!$("#tTotal"))return;
  set("#tTotal",fmt(a.total));
  set("#tTotalPct",sgn(a.retPct)+"%","p "+cls(a.retPct));
  set("#tFloat",sgn(a.float),"v "+cls(a.float));
- set("#tFloatPct",sgn(a.floatPct)+"%","p "+cls(a.float));
+ set("#tFloatPct",sgn(a.floatPct)+"%（成本口径）","p "+cls(a.float));
  set("#tMkt",fmt(a.mkt));
  set("#tMktPct","仓位 "+a.mktPct.toFixed(1)+"%");
  set("#tDay",sgn(a.day),"v "+cls(a.day));
  set("#tDayPct",sgn(a.dayPct)+"%","p "+cls(a.day));
  set("#pCum",sgn(a.float)+"元",cls(a.float));
  set("#pRet",sgn(a.retPct)+"%",cls(a.retPct));
- const idx=QUOTES["000001"],base=DATA.indexBaseline;
+ const idx=validIndexQuote("000001"),base=DATA.indexBaseline;
  if(idx&&base&&base.close){const idxPct=(idx.price/base.close-1)*100;
   const ex=a.retPct-idxPct;
   set("#pExcessLab",(ex>=0?"跑赢":"跑输")+"上证指数（考核期）");
@@ -462,6 +493,7 @@ function renderTrade(){if(!DATA||!$("#tTotal"))return;
  else if(idx){const ex=a.dayPct-idx.pct;
   set("#pExcessLab",(ex>=0?"跑赢":"跑输")+"上证指数（当日）");
   set("#pExcess",sgn(ex)+"%",cls(ex))}
+ else set("#pExcess","--")
  document.querySelectorAll(".qbtn").forEach(b=>b.classList.toggle("on",b.dataset.tv===tradeView));
  const sub=$("#tradeSub");sub.innerHTML=tradeSubHTML();
  sub.querySelectorAll(".holdrow").forEach(r=>
@@ -470,7 +502,10 @@ function renderTrade(){if(!DATA||!$("#tTotal"))return;
 function drawAssetCurve(a){const cv=$("#assetCurve");if(!cv)return;
  let pts=(DATA.assetHistory||[]).map(x=>({label:x.label||x.date,v:x.totalAssets}));
  if(!pts.length)pts=[{label:"开考",v:DATA.initialCapital||20000}];
- pts.push({label:"当前",v:a.total});
+ // 当前与最后记账点同值不重复加点（同点重复致标签重叠），合并标注
+ if(Math.abs(pts[pts.length-1].v-a.total)<0.01){
+  if(!/当前/.test(pts[pts.length-1].label))pts[pts.length-1].label+="·当前"}
+ else pts.push({label:"当前",v:a.total});
  if(cv.clientWidth<50)return; // 交易页隐藏时不写死宽度，切到交易页再按真实宽绘制，防溢出右缘
  cv.style.width="";
  const{ctx,W,H}=setupCanvas(cv,112);
@@ -493,11 +528,13 @@ function drawAssetCurve(a){const cv=$("#assetCurve");if(!cv)return;
  ctx.moveTo(axisW,Y(init));ctx.lineTo(W-4,Y(init));ctx.stroke();ctx.setLineDash([]);
  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v)));
  ctx.strokeStyle=a.float>=0?"#f85149":"#3fb950";ctx.lineWidth=2;ctx.stroke();
+ let lastLabRight=-1;
  pts.forEach((p,i)=>{ctx.fillStyle="#e6edf3";ctx.beginPath();
   ctx.arc(X(i),Y(p.v),3,0,7);ctx.fill();
-  ctx.fillStyle="#8b98a5";
   const lt=p.label,lw=ctx.measureText(lt).width;
-  ctx.fillText(lt,Math.max(axisW,Math.min(W-lw-2,X(i)-lw/2)),H-5);
+  const lx=Math.max(axisW,Math.min(W-lw-2,X(i)-lw/2));
+  if(i===0||i===pts.length-1||lx>=lastLabRight+4){ // 标签防重叠：中间点挤则跳过，首尾必显
+   ctx.fillStyle="#8b98a5";ctx.fillText(lt,lx,H-5);lastLabRight=lx+lw}
   if(i===0||i===pts.length-1){const vt=fmt(p.v),vw=ctx.measureText(vt).width;
    ctx.fillStyle="#c9d4e0";
    ctx.fillText(vt,Math.max(axisW,Math.min(W-vw-2,X(i)-vw/2)),
@@ -508,10 +545,10 @@ function mePaneHTML(){return `
  <h1>我的</h1><div class="sub">版本 · 更新 · 数据同步</div>
  <div class="card"><div class="row"><span>站点版本（页面程序）</span><b id="appVer">${APP_VERSION}</b></div>
   <div class="row"><span>数据版本（账户台账）</span><b id="version">--</b></div>
-  <div class="row"><span>数据更新（北京时间）</span><b id="updatedAt">--</b></div>
-  <div class="row"><span>账户拉取（北京时间）</span><b id="accountTs">--</b></div>
-  <div class="row"><span>快照时间（北京时间）</span><b id="snapTs">--</b></div>
-  <div class="row"><span>行情更新（北京时间）</span><b id="quotesTs">--</b></div>
+  <div class="row"><span>台账更新时间</span><b id="updatedAt">--</b></div>
+  <div class="row"><span>账户拉取时间</span><b id="accountTs">--</b></div>
+  <div class="row"><span>快照生成时间</span><b id="snapTs">--</b></div>
+  <div class="row"><span>行情报价时间</span><b id="quotesTs">--</b></div>
   <div class="row"><span>本地数据库</span><b id="dbInfo">行情/名单/账户已落本地库</b></div>
   <div class="row"><span>行情下载缓存</span><b id="dlInfo">准备中…</b></div></div>
  <div class="label" style="margin:4px 0 10px">站点版本与数据版本独立编号：站点=页面程序，数据=账户台账，数字不同属正常。所有时间均为北京时间（UTC+8）。</div>
@@ -528,43 +565,69 @@ function buildStaticPanes(){
  document.querySelectorAll(".qbtn").forEach(b=>b.addEventListener("click",()=>{
   tradeView=b.dataset.tv;renderTrade()}))}
 let lastQuoteTs=0,lastAccountTs=0;
-function renderSync(){const f=ts=>ts?new Date(ts).toLocaleString("zh-CN",{hour12:false,timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).replace(/\//g,"-")+" 北京时间":"--";
- const st=$("#snapTs");if(st)st.textContent=SNAP?SNAP.generatedAt+" 北京时间":"--";
- const a=$("#accountTs"),q=$("#quotesTs");
- if(a)a.textContent=lastAccountTs?f(lastAccountTs):(DATA&&DATA.updatedAt?DATA.updatedAt+" 北京时间":"--");if(q)q.textContent=f(lastQuoteTs)}
+function renderSync(){ // 三处时间同格式、口径分清：台账时间/拉取时间/快照生成/报价时间
+ const st=$("#snapTs");if(st)st.textContent=SNAP?fmtTs(parseTs(SNAP.generatedAt)):"--";
+ const a=$("#accountTs"),q=$("#quotesTs"),u=$("#updatedAt");
+ if(u)u.textContent=DATA&&DATA.updatedAt?fmtTs(parseTs(DATA.updatedAt)):"--";
+ if(a)a.textContent=fmtTs(lastAccountTs);
+ if(q)q.textContent=fmtTs(lastQuoteTs)}
 function renderHoldings(){const el=$("#holdings");if(!el||!DATA)return;
  const pos=DATA.positions||[];
+ const sig=pos.map(p=>bare(p.code)+":"+p.shares+":"+p.cost).join(",");
+ if(el.dataset.sig===sig&&el.children.length===pos.length&&pos.length){
+  // 名单不变只更新现价/浮盈，不重建 DOM，迷你分时不闪空白
+  [...el.children].forEach((row,i)=>{const p=pos[i],code=bare(p.code),q=QUOTES[code];
+   const price=q?q.price:p.price,pnl=(price-p.cost)*p.shares;
+   const pv=row.querySelector("[data-hprice]"),pl=row.querySelector("[data-hpnl]");
+   if(pv){pv.textContent=f2(price);pv.className=cls(q?q.pct:0)}
+   if(pl){pl.textContent="浮盈 "+sgn(pnl)+"元";pl.className=cls(pnl)}});
+  if(activePane==="home")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code));
+  return}
+ el.dataset.sig=sig;
  el.innerHTML=pos.length?pos.map(p=>{const code=bare(p.code),q=QUOTES[code];
   const price=q?q.price:p.price,pnl=(price-p.cost)*p.shares;
   return `<div class="holdrow" data-code="${code}"><div class="nm"><b>${p.name}</b>
    <span>${code} · ${p.shares}股 · 成本 ${p.cost}</span></div>
    <canvas class="spark" data-code="${code}" width="168" height="72"></canvas>
-   <div class="hv"><b class="${cls(q?q.pct:0)}">${f2(price)}</b>
-   <span class="${cls(pnl)}">浮盈 ${sgn(pnl)}元</span></div></div>`}).join("")
+   <div class="hv"><b data-hprice class="${cls(q?q.pct:0)}">${f2(price)}</b>
+   <span data-hpnl class="${cls(pnl)}">浮盈 ${sgn(pnl)}元</span></div></div>`}).join("")
   :'<div class="label">当前空仓</div>';
  el.querySelectorAll(".holdrow").forEach(r=>
   r.addEventListener("click",()=>openStock(r.dataset.code,"pos")));
+ el.querySelectorAll(".spark").forEach(c=>drawSparkPlaceholder(c)); // 首绘虚线占位同步画，不等数据
  if(activePane==="home")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
+function drawSparkPlaceholder(cv){try{ // 首绘占位：虚线中线+文案，数据到后被真实分时覆盖
+ const W=cv.clientWidth||84,H=36,dpr=window.devicePixelRatio||1;
+ cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
+ ctx.strokeStyle="#3a4656";ctx.setLineDash([3,3]);ctx.beginPath();
+ ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle="#5b6b7d";ctx.font="10px sans-serif";
+ const t="分时加载中";ctx.fillText(t,Math.max(0,(W-ctx.measureText(t).width)/2),H/2-4)}catch(e){}}
 function renderAccount(){if(!DATA)return;
  $("#period").textContent=DATA.periodStart+" 至 "+DATA.periodEnd;
  $("#status").textContent=DATA.status||"";
- $("#totalAssets").textContent=fmt(DATA.totalAssets);
+ const la=liveAccount(); // 首页与交易页同一 liveAccount 口径，数字不分叉；无报价时按台账价=记账数
+ $("#totalAssets").textContent=fmt(la.total);
  $("#cash").textContent=fmt(DATA.cash);
- $("#positionValue").textContent=fmt(DATA.positionValue);
- const r=Number(DATA.returnPct||0);
+ $("#positionValue").textContent=fmt(la.mkt);
+ const r=la.retPct;
  const rp=$("#returnPct");rp.textContent=(r>0?"+":"")+r.toFixed(2)+"%";rp.className=cls(r);
  const span=(DATA.targetAssets-DATA.initialCapital)||1;
- const pct=Math.max(0,Math.min(100,(DATA.totalAssets-DATA.initialCapital)/span*100));
+ const pct=Math.max(0,Math.min(100,(la.total-DATA.initialCapital)/span*100));
  $("#progressBar").style.width=pct+"%";
  $("#progressText").textContent="目标 "+fmt(DATA.targetAssets)+" 元 · 进度 "+pct.toFixed(1)+"%";
  $("#version").textContent=DATA.version||"--";
- $("#updatedAt").textContent=DATA.updatedAt?DATA.updatedAt+" 北京时间":"--";
+ /* updatedAt 由 renderSync 统一格式 */
  renderTrade();
  $("#rules").innerHTML=(DATA.rules||[]).map(r=>`<li>${r}</li>`).join("");
  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.tab===tab));
- $("#sortBtn").classList.toggle("on",sortDesc);
+ const sb=$("#sortBtn");if(sb){sb.classList.toggle("on",sortMode!==0);sb.textContent=sortLabel();sb.title=sortTitle()}
  renderHoldings();renderSync();renderIndices();renderList()}
-function renderIndices(){INDICES.forEach(i=>{const q=QUOTES[i.code];if(!q)return;
+function validIndexQuote(code){const q=QUOTES[code]; // 000001须为上证指数而非平安银行：名称+点位双校验
+ return q&&q.price>1000&&/指数|成指/.test(q.name||"")?q:null}
+function renderIndices(){INDICES.forEach(i=>{const q=validIndexQuote(i.code);
+ const v0=$("#idx-"+i.code),p0=$("#idxp-"+i.code);
+ if(!q){if(v0)v0.textContent="--";if(p0)p0.textContent="--";return}
  const v=$("#idx-"+i.code),p=$("#idxp-"+i.code);if(!v)return;
  v.textContent=f2(q.price);v.className="v "+cls(q.pct);
  p.textContent=sgn(q.chg)+"  "+sgn(q.pct)+"%";p.className="p "+cls(q.pct)})}
@@ -590,13 +653,10 @@ function renderList(){const el=$("#slist");if(!el)return;
     <div class="pc">${pct==null?"--":sgn(pct)+"%"}</div><div class="pr">${q?f2(q.price):"--"}</div></div></div>`}).join("")
   ||'<div class="card label">暂无股票</div>';
  el.querySelectorAll(".srow").forEach(r=>r.addEventListener("click",()=>goPage(+r.dataset.i+1)));
+ el.querySelectorAll(".spark").forEach(c=>drawSparkPlaceholder(c));
  if(activePane==="market")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
 async function drawSpark(cv,code){try{
- if(!memCache["minute:"+code]&&cv.clientWidth>=10&&!cv.dataset.doneKey){ // 首绘占位虚线，不留空白数秒
-  const dpr0=window.devicePixelRatio||1,W0=cv.clientWidth;
-  cv.width=W0*dpr0;cv.height=36*dpr0;const c0=cv.getContext("2d");c0.scale(dpr0,dpr0);
-  c0.strokeStyle="#3a4656";c0.setLineDash([3,3]);c0.beginPath();
-  c0.moveTo(0,18);c0.lineTo(W0,18);c0.stroke();c0.setLineDash([])}
+ if(!cv.dataset.doneKey)drawSparkPlaceholder(cv); // 首绘虚线占位，不留空白
  const hit=memCache["minute:"+code]||await cacheGet("minute:"+code);
  if(!hit){if(!SNAP){loadSnapshot().then(()=>drawSpark(cv,code));return}queueDownload("minute:"+code,()=>fetchMinute(code),()=>drawSpark(cv,code));return}
  const{data,ts}=hit;
@@ -633,18 +693,18 @@ function detailHTML(s){const pos=(DATA.positions||[]).find(p=>bare(p.code)===s.c
  </div>
  ${pos?`<div class="holdstrip" data-hold>持仓 ${pos.shares}股 · 成本 ${pos.cost} · <span data-f="pnl">--</span>${pos.stopLoss?" · 止损 "+pos.stopLoss:""}${pos.pivot?" · 枢轴 "+pos.pivot:""}</div>`:""}
  <div class="ptabs">${PERIODS.map(([k,n])=>`<div class="ptab" data-p="${k}">${n}</div>`).join("")}</div>
- <div class="readout" data-readout>长按十字线 · 双指缩放 · 拖动看历史 · 滑到边再滑换股</div>
+ <div class="readout" data-readout>悬停/长按看十字线 · 双指/滚轮缩放 · 拖动看历史 · 滑到边再滑换股</div>
  <div class="chartrow">
   <div class="chartcol">
    <canvas data-main></canvas><div class="skel" data-skel style="display:none">加载中…</div>
    <div class="panelab" data-macdlab>MACD</div><canvas class="subchart" data-macd></canvas>
    <div class="panelab" data-vollab>相对均量</div><canvas class="subchart" data-vol></canvas>
-   <div class="zoomrow"><button data-z="in">＋ 放大</button><button data-z="out">－ 缩小</button><button data-z="reset">重置</button></div>
+   <div class="zoomrow"><button data-z="in" title="放大图表（看更少K线/分时点）">＋ 放大</button><button data-z="out" title="缩小图表（看更多历史）">－ 缩小</button><button data-z="reset" title="恢复默认显示范围">重置</button></div>
   </div>
   <div class="rail">
-   <div class="box"><div class="t">大单</div><div data-big>--</div></div>
+   <div class="box"><div class="t">大单</div><div class="bookhead"><span>方向</span><span>价格</span><span>数量(手)</span></div><div data-big>--</div></div>
    <div class="box book" data-book></div>
-   <div class="box"><div class="t">逐笔明细</div><div class="tickbox" data-ticks data-noswipe><div class="mut">加载中…</div></div></div>
+   <div class="box"><div class="t" data-ticktitle>逐笔明细</div><div class="tickhead"><span>时间</span><span>价格</span><span>数量(手)</span></div><div class="tickbox" data-ticks data-noswipe><div class="mut">加载中…</div></div></div>
   </div>
  </div>
  <div class="dots" data-dots></div>`}
@@ -656,11 +716,14 @@ function buildPages(keepCode){const track=$("#track");const list=curList();
   if(!el){el=document.createElement("div");el.className="page";detailElCache[s.code]=el}
   track.appendChild(el); // 详情 DOM 懒建且复用：切页签/返回不销毁已建详情
   pages.push({type:"detail",el,stock:s,built:!!el.dataset.built});
-  if(!detailState[s.code])detailState[s.code]={period:curPeriod,view:null,cross:null,data:null}});
+  if(!detailState[s.code])detailState[s.code]={period:curPeriod,view:null,cross:null,data:null}
+  else if(detailState[s.code].period!==curPeriod){detailState[s.code].period=curPeriod;
+   detailState[s.code].view=null;detailState[s.code].data=null;detailState[s.code].cross=null}
+  if(el.dataset.built)el.querySelectorAll(".ptab").forEach(t=>t.classList.toggle("on",t.dataset.p===curPeriod))});
  home.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
   tab=t.dataset.tab;pageIdx=0;buildPages();renderAccount();applyTransform(true)}));
  home.querySelector("#sortBtn").addEventListener("click",()=>{
-  sortDesc=!sortDesc;buildPages();renderAccount();applyTransform(true)});
+  sortMode=sortMode===0?1:sortMode===1?-1:0;buildPages();renderAccount();applyTransform(true)});
  if(keepCode){const i=pages.findIndex(p=>p.stock&&p.stock.code===keepCode);
   pageIdx=i>0?i:0}else if(pageIdx>=pages.length)pageIdx=0;
  renderAccount();applyTransform(false);updateDots();
@@ -669,13 +732,16 @@ function ensureDetail(p){if(!p||p.type!=="detail"||p.built)return p;
  const s=p.stock,el=p.el;p.built=true;el.dataset.built=1;el.innerHTML=detailHTML(s);
  el.querySelector("[data-back]").addEventListener("click",()=>goPage(0));
  el.querySelectorAll(".ptab").forEach(t=>t.addEventListener("click",()=>{
-  curPeriod=t.dataset.p;detailState[s.code].period=curPeriod;detailState[s.code].view=null;clearCross(s.code);loadDetail(s.code);preloadNeighbors()}));
+  setPeriod(t.dataset.p);detailState[s.code].period=curPeriod;detailState[s.code].view=null;clearCross(s.code);loadDetail(s.code);preloadNeighbors()}));
  el.querySelectorAll("[data-z]").forEach(b=>b.addEventListener("click",()=>{
   zoomDetail(s.code,b.dataset.z==="in"?0.625:b.dataset.z==="out"?1.6:0)}));
  bindChartGestures(el,s.code);updateDots();return p}
 function updateDots(){pages.forEach((p,i)=>{if(p.type!=="detail")return;
  const d=p.el.querySelector("[data-dots]");if(!d)return;
- d.innerHTML=pages.slice(1).map((_,j)=>`<i class="${j+1===pageIdx?"on":""}"></i>`).join("")})}
+ const total=pages.length-1,cur=Math.max(1,Math.min(total,pageIdx));
+ d.innerHTML=pages.slice(1).map((q,j)=>`<i class="${j+1===pageIdx?"on":""}" title="${q.stock.name} ${q.stock.code}" data-dot="${j+1}"></i>`).join("")
+  +`<span class="dotlab">${cur}/${total} ${pages[cur]&&pages[cur].stock?pages[cur].stock.name:""}</span>`;
+ d.querySelectorAll("[data-dot]").forEach(n=>n.addEventListener("click",()=>goPage(+n.dataset.dot)))})}
 function applyTransform(anim){const W=$("#pane-market").clientWidth||$("#viewport").clientWidth;
  const tr=$("#track");tr.style.transition=anim?"transform .32s cubic-bezier(.25,.8,.3,1)":"none";
  tr.style.transform=`translateX(${-pageIdx*W}px)`;updateDots()}
@@ -708,7 +774,7 @@ function renderQuoteHead(code){const p=pageOf(code),q=QUOTES[code];if(!p||!p.bui
   const n=el.querySelector('[data-f="pnl"]');
   if(n){n.textContent="浮盈 "+sgn(pnl)+"元";n.className=cls(pnl)}}
  const book=el.querySelector("[data-book]");
- let bh='<div class="t">五档</div>';
+ let bh='<div class="t">五档</div><div class="bookhead"><span>档位</span><span>价格</span><span>数量(手)</span></div>';
  for(let i=4;i>=0;i--){const b=q.book[i];
   bh+=`<div><span class="mut">卖${i+1}</span><span class="${cls(b.ap-q.prev)}">${f2(b.ap)}</span><span>${b.av}</span></div>`}
  for(let i=0;i<5;i++){const b=q.book[i];
@@ -725,13 +791,17 @@ async function loadTicks(code){const p=pageOf(code);if(!p||!p.built)return;
  try{const{data}=await cachedFetch("ticks:"+code,()=>fetchTicks(code));
   const q=QUOTES[code],prev=q?q.prev:0;
   box.dataset.loaded=Date.now();
-  box.innerHTML=cleanTicks(data).map(t=>`<div><span class="mut">${t.t.slice(0,5)}</span>
+  const rows=cleanTicks(data);
+  const tt=p.el.querySelector("[data-ticktitle]");
+  if(tt)tt.textContent="逐笔明细（"+rows.length+"条"+(rows.length>120?"，显示最近120条":"")+"）";
+  box.innerHTML=rows.slice(0,120).map(t=>`<div><span class="mut">${t.t.slice(0,5)}</span>
    <span class="${cls(t.price-prev)}">${f2(t.price)}</span><span>${Math.round(t.vol)}</span></div>`).join("")}
  catch(e){ // 明细源不可用时用分时分钟量兜底并标注
   try{const{data}=await cachedFetch("minute:"+code,()=>fetchMinute(code));
    const q=QUOTES[code],prev=q?q.prev:0;
    box.dataset.loaded=Date.now();
-   box.innerHTML='<div class="mut">分钟量</div>'+data.filter(t=>Math.round(t.vol||0)>0).slice(-40).reverse().map(t=>
+   const tt2=p.el.querySelector("[data-ticktitle]");if(tt2)tt2.textContent="分钟量（非逐笔）";
+   box.innerHTML=data.filter(t=>Math.round(t.vol||0)>0).slice(-120).reverse().map(t=>
     `<div><span class="mut">${t.t.slice(0,2)}:${t.t.slice(2)}</span>
      <span class="${cls(t.price-prev)}">${f2(t.price)}</span><span>${Math.round(t.vol)}</span></div>`).join("")}
   catch(e2){box.innerHTML='<div class="mut">明细暂不可用</div>'}}}
@@ -751,7 +821,7 @@ async function loadDetail(code,force){const p=ensureDetail(pageOf(code));if(!p)r
      (/^m(5|15|30|60)$/.test(st.period)&&days.size<2))hit=null}
  if(hit){ // 下载缓存命中：只读本地立即出图，零等待；增量后台静默合并后原地重绘
   st.data=hit.data;st.dataTs=hit.ts;skel.style.display="none";scheduleDraw(code);
-  const _d=new Date(hit.ts);el.querySelector('[data-f="cache"]').textContent="快照 "+_d.toLocaleString("zh-CN",{hour12:false,timeZone:"Asia/Shanghai",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+  el.querySelector('[data-f="cache"]').textContent="行情数据 "+fmtTs(hit.ts);
   if(force||(tradingNow()&&Date.now()-hit.ts>45000))
    fetchAndStore(key,fetcher).then(v=>{if(detailState[code].period===st.period){
     st.data=v.data;st.dataTs=v.ts;scheduleDraw(code)}}).catch(()=>{});
@@ -911,7 +981,8 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
   if(st.period==="minute")return t.length===4?t.slice(0,2)+":"+t.slice(2):t.slice(-5);
   if(st.period==="fiveday")return t.slice(0,5);
   if(/^m(5|15|30|60)$/.test(st.period))return t.slice(5,16);
-  return t.slice(0,10)};
+  if(st.period==="month")return t.slice(0,7);
+  return t.slice(2,10)}; // 日/周 YY-MM-DD，短格式容更多刻度
  ctx.fillStyle="#8b98a5";ctx.font="10px sans-serif";
  let lastRight=-1;
  if(st.period==="fiveday"){ // 五日量柱下逐日日期标签：每交易日一段居中
@@ -921,17 +992,20 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
    const t=String(view[si].t).slice(0,5),w=ctx.measureText(t).width;
    const cx=(X(si)+X(ei))/2;let x=Math.max(0,Math.min(plotW-w,cx-w/2));
    if(x<lastRight+4)return;ctx.fillText(t,x,H-4);lastRight=x+w})}
- else{const ticks=view.length>3?[0,Math.floor((view.length-1)/3),Math.floor(2*(view.length-1)/3),view.length-1]:[0,view.length-1];
-  [...new Set(ticks)].forEach(i=>{const t=fmtT(view[i].t),w=ctx.measureText(t).width;
+ else{const nTick=st.period==="minute"?6:/^m/.test(st.period)?5:6; // 横轴刻度加密
+  const ticks=[];for(let k=0;k<nTick;k++)ticks.push(Math.round(k*(view.length-1)/Math.max(1,nTick-1)));
+  [...new Set(ticks)].forEach((i,ki,arr)=>{const t=fmtT(view[i].t),w=ctx.measureText(t).width;
    let x=Math.max(0,Math.min(plotW-w,X(i)-w/2));
-   if(x<lastRight+4)return;ctx.fillText(t,x,H-4);lastRight=x+w})}
+   if(x<lastRight+4&&ki!==arr.length-1)return;
+   if(ki===arr.length-1&&x<lastRight+4)x=Math.max(0,lastRight+4);
+   ctx.fillText(t,x,H-4);lastRight=x+w})}
  // 十字线
  if(st.cross!=null&&view[st.cross]){const i=st.cross,d=view[i];
   ctx.strokeStyle="#5b6b7d";ctx.setLineDash([3,3]);
   ctx.beginPath();ctx.moveTo(X(i),0);ctx.lineTo(X(i),H);ctx.stroke();ctx.setLineDash([]);
   const ro=el.querySelector("[data-readout]");
-  ro.textContent=isMin?`${d.t} 价 ${f2(d.price)} 均 ${f2(d.avg)} 量 ${Math.round(d.vol)}手`
-   :`${d.t} 开${f2(d.open)} 高${f2(d.high)} 低${f2(d.low)} 收${f2(d.close)} ${sgn((d.close/d.open-1)*100)}% 量${fmt(Math.round(d.vol))}手`}
+  ro.textContent=isMin?`${fmtCrossT(d)} 价 ${f2(d.price)} 均 ${f2(d.avg)} 量 ${Math.round(d.vol)}手`
+   :`${fmtCrossT(d)} 开${f2(d.open)} 高${f2(d.high)} 低${f2(d.low)} 收${f2(d.close)} ${sgn((d.close/d.open-1)*100)}% 量${fmt(Math.round(d.vol))}手`}
  else{const ro=el.querySelector("[data-readout]");if(ro&&ro.textContent!==READOUT_DEFAULT)ro.textContent=READOUT_DEFAULT}
  drawMacd(code,view,start,end,isMin);drawVolPanel(code,view,isMin)}
 function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState[code];
@@ -955,30 +1029,57 @@ function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState
 function drawVolPanel(code,view,isMin){const p=pageOf(code),st=detailState[code];
  const cv=p.el.querySelector("[data-vol]");const{ctx,W,H}=setupCanvas(cv,66);
  const vols=view.map(d=>d.vol||0);const avg=vols.reduce((a,b)=>a+b,0)/(vols.length||1)||1;
- const ratios=vols.map(v=>v/avg);const mx=Math.max(...ratios,1);
+ const ratios=vols.map(v=>v/avg);
+ const sorted=ratios.slice().sort((a,b)=>a-b);
+ const p95=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*.95))]||1;
+ const rawMx=Math.max(...ratios,1);
+ // 尖峰截断：纵轴上限封顶，均值线不贴轴、普通柱不被压扁；截断柱打标记
+ const cap=Math.max(2,Math.min(4,Math.max(p95*1.15,2)));
+ const mx=rawMx>cap?cap:Math.max(1.2,rawMx);
+ const clipped=rawMx>cap;
  const isFive=st&&st.period==="fiveday";
- const plotH=isFive?H-16:H-8; // 五日量柱区底部留日期标签带
+ const plotH=H-16; // 底部日期标签带（全周期）
  const slot=W/Math.max(1,view.length);const X=i=>slot*(i+.5);
  const step=Math.max(1,Math.floor(view.length/W));
- for(let i=0;i<ratios.length;i+=step){const r=ratios[i];const h=r/mx*plotH;
-  ctx.fillStyle=r>=1?"rgba(210,153,34,.85)":"rgba(91,107,125,.7)";
-  const bw=Math.max(1,step*W/view.length*.6);ctx.fillRect(X(i)-bw/2,plotH+4-h,bw,h)}
- ctx.strokeStyle="#3a4656";ctx.setLineDash([3,3]);const y=plotH+4-1/mx*plotH;
+ for(let i=0;i<ratios.length;i+=step){const r=ratios[i];const h=Math.min(r,mx)/mx*plotH;
+  ctx.fillStyle=r>=1?"rgba(210,153,34,.85)":"rgba(91,107,125,.7)"; // 黄≥均量 灰<均量
+  const bw=Math.max(1,step*W/view.length*.6);ctx.fillRect(X(i)-bw/2,plotH+4-h,bw,h);
+  if(r>mx){ctx.fillStyle="#f85149";ctx.beginPath(); // 截断标记
+   ctx.moveTo(X(i)-3,6);ctx.lineTo(X(i)+3,6);ctx.lineTo(X(i),1);ctx.fill()}}
+ const y=plotH+4-1/mx*plotH;
+ ctx.strokeStyle="#c9d4e0";ctx.setLineDash([3,3]);
  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);
- if(isFive){ // 五日相对量区逐日日期标签+日分隔虚线，与主图对齐
+ ctx.font="10px sans-serif";ctx.fillStyle="#c9d4e0";
+ const mt="均量 1.0",mw=ctx.measureText(mt).width;
+ ctx.fillStyle="rgba(14,20,29,.75)";ctx.fillRect(W-mw-6,Math.max(0,y-13),mw+4,12);
+ ctx.fillStyle="#c9d4e0";ctx.fillText(mt,W-mw-4,Math.max(9,y-3));
+ ctx.fillStyle="#8b98a5";ctx.fillText(f2(mx)+"倍",3,10);
+ // 横轴日期标签：五日逐日，其余均匀5刻度
+ let lastRight=-1;
+ const fmtV=t=>{t=String(t);
+  if(st.period==="minute")return t.length===4?t.slice(0,2)+":"+t.slice(2):t.slice(-5);
+  if(st.period==="fiveday")return t.slice(0,5);
+  if(/^m/.test(st.period))return t.slice(5,16);
+  if(st.period==="month")return t.slice(0,7);
+  return t.slice(2,10)};
+ if(isFive){
   const starts=[0];for(let i=1;i<view.length;i++)
    if(String(view[i].t).slice(0,5)!==String(view[i-1].t).slice(0,5))starts.push(i);
-  ctx.font="10px sans-serif";let lastRight=-1;
   starts.forEach((si,k)=>{const ei=(k+1<starts.length?starts[k+1]:view.length)-1;
    if(k>0){ctx.strokeStyle="rgba(91,107,125,.45)";ctx.setLineDash([3,4]);
     ctx.beginPath();ctx.moveTo(X(si),0);ctx.lineTo(X(si),plotH+4);ctx.stroke();ctx.setLineDash([])}
-   const t=String(view[si].t).slice(0,5),w=ctx.measureText(t).width;
+   const t=fmtV(view[si].t),w=ctx.measureText(t).width;
    const cx=(X(si)+X(ei))/2;let x=Math.max(0,Math.min(W-w,cx-w/2));
    if(x<lastRight+4)return;ctx.fillStyle="#8b98a5";ctx.fillText(t,x,H-3);lastRight=x+w})}
- const vr=volRatioOf(code); // 与上方指标区同一数字，不再并列相对均量末根值造成不一致
+ else{const ticks=[];for(let k=0;k<5;k++)ticks.push(Math.round(k*(view.length-1)/4));
+  [...new Set(ticks)].forEach(i=>{const t=fmtV(view[i].t),w=ctx.measureText(t).width;
+   let x=Math.max(0,Math.min(W-w,X(i)-w/2));
+   if(x<lastRight+4)return;ctx.fillStyle="#8b98a5";ctx.fillText(t,x,H-3);lastRight=x+w})}
+ const vr=volRatioOf(code); // 与上方指标区同一数字
  const head=p.el.querySelector('[data-f="volRatio"]');if(head)head.textContent=f2(vr);
  p.el.querySelector("[data-vollab]").textContent=
-  "量比 "+f2(vr)+"（与上方指标一致）· 柱高=相对均量，虚线=均量"}
+  "量比 "+f2(vr)+"（与上方指标一致）· 黄柱≥均量 灰柱<均量 虚线=均量1.0"
+  +(clipped?" · 尖峰截断至"+f2(cap)+"倍（红标）":"")}
 function zoomDetail(code,factor,anchorRatio){const st=detailState[code];
  if(!st.data)return;if(factor===0){st.view=null;clearCross(code);drawDetail(code);return}
  if(!st.view)drawDetail(code);
@@ -1075,7 +1176,10 @@ function loadSnapshot(force){if(snapPromise&&!force)return snapPromise; // 单�
 async function loadSnapshotOnce(){try{
  const r=await fetchT("snapshot.json?t="+Date.now(),8000);if(!r.ok)return false;
  SNAP=await r.json();const ts=Date.parse((SNAP.generatedAt||"").replace(" ","T")+"+08:00")||Date.now();
- if(SNAP.quotes&&Object.keys(SNAP.quotes).length){QUOTES=Object.assign({},SNAP.quotes,QUOTES);cacheSet("quotes",QUOTES);lastQuoteTs=ts}
+ if(SNAP.quotes&&Object.keys(SNAP.quotes).length){const sq=Object.assign({},SNAP.quotes);
+  INDICES.forEach(i=>{const q=sq[i.code];if(q&&!(q.price>1000&&/指数|成指/.test(q.name||"")))delete sq[i.code]});
+  QUOTES=Object.assign({},sq,QUOTES);cacheSet("quotes",QUOTES);
+  lastQuoteTs=quoteTsOf(sq)||ts}
  const seed=(key,rows)=>{if(rows&&rows.length)memCache[key]={ts,data:trimData(key,/^(minute|fiveday):/.test(key)?trimAfterHours(rows):rows)}};
  for(const c in SNAP.minute||{})seed("minute:"+c,SNAP.minute[c]);
  for(const c in SNAP.fiveday||{})seed("fiveday:"+c,SNAP.fiveday[c]);
@@ -1160,7 +1264,7 @@ async function refreshQuotes(){try{
    pages.forEach(p=>{if(p.type==="detail")renderQuoteHead(p.stock.code)})}
   const fresh=await fetchQuotes(codes);
   if(Object.keys(fresh).length){QUOTES=Object.assign({},QUOTES,fresh);
-   cacheSet("quotes",QUOTES);lastQuoteTs=Date.now();renderSync();renderAccount();
+   cacheSet("quotes",QUOTES);lastQuoteTs=quoteTsOf(fresh)||Date.now();renderSync();renderAccount();
    pages.forEach(p=>{if(p.type==="detail")renderQuoteHead(p.stock.code)})}
  }catch(e){}}
 
