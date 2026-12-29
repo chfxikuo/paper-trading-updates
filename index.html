@@ -100,13 +100,14 @@ button:disabled{opacity:.5}
 .listhead,.holdhead{display:flex;align-items:center;gap:8px;padding:2px 10px 6px;color:#8b98a5;font-size:11px}
 .listhead .nm{width:92px;flex:none}.listhead .sp{flex:1;text-align:center}.listhead .pc{width:76px;flex:none;text-align:center}
 .holdhead{padding:0 0 6px}.holdhead .nm{flex:1}.holdhead .sp{width:84px;flex:none;text-align:center}.holdhead .pc{width:82px;flex:none;text-align:right}
-.tickhead,.bookhead,.book div,.tickbox div{display:grid;grid-template-columns:30px 1fr 34px;
-.bigrow{display:grid;grid-template-columns:42px 1fr 34px;column-gap:4px;align-items:center}
+.tickhead,.bookhead,.book div,.tickbox div{display:grid;grid-template-columns:36px 1fr 32px;column-gap:4px;align-items:center}
+.bighead,.bigrow{display:grid;grid-template-columns:20px 34px 1fr 30px;column-gap:3px;align-items:center}
+.bighead{padding:2px 0 4px;color:#8b98a5;font-size:10px;border-bottom:1px solid #1c2733;margin-bottom:3px;white-space:nowrap}
 .tickhead,.bookhead{padding:2px 0 4px;color:#8b98a5;font-size:10px;border-bottom:1px solid #1c2733;margin-bottom:3px;white-space:nowrap}
-.book div span,.tickbox div span,.tickhead span,.bookhead span,.bigrow span{white-space:nowrap;overflow:hidden}
-.book div span:nth-child(2),.tickbox div span:nth-child(2),.tickhead span:nth-child(2),.bookhead span:nth-child(2),.bigrow span:nth-child(2){text-align:right}
+.book div span,.tickbox div span,.tickhead span,.bookhead span,.bigrow span,.bighead span{white-space:nowrap;overflow:hidden}
+.book div span:nth-child(2),.tickbox div span:nth-child(2),.tickhead span:nth-child(2),.bookhead span:nth-child(2),.bigrow span:nth-child(3),.bighead span:nth-child(3){text-align:right}
 .book div span:last-child,.tickbox div span:last-child,.tickhead span:last-child,.bookhead span:last-child,.bigrow span:last-child{text-align:right}
-@media(min-width:900px){.tickhead,.bookhead,.book div,.tickbox div,.bigrow{grid-template-columns:52px 1fr 64px}}
+@media(min-width:900px){.tickhead,.bookhead,.book div,.tickbox div{grid-template-columns:64px 1fr 72px}.bighead,.bigrow{grid-template-columns:32px 52px 1fr 64px}}
 .dots .dotlab{display:block;color:#8b98a5;font-size:11px;margin-top:3px}
 .rail .box{background:#0e141d;border:1px solid #1c2733;border-radius:8px;padding:6px;margin-bottom:6px}
 .rail .t{color:#8b98a5;font-size:10px;margin-bottom:4px}
@@ -120,15 +121,20 @@ button:disabled{opacity:.5}
 .readout{font-size:11px;color:#c9d4e0;min-height:16px;margin:4px 0;font-variant-numeric:tabular-nums}
 .holdstrip{background:#1a1408;border:1px solid #4a3a10;border-radius:10px;padding:9px 11px;font-size:13px;margin:8px 0}
 .zoomrow{display:flex;gap:6px;margin-top:6px}
-.zoomrow button{flex:1;padding:7px 0;background:#141b24;border:1px solid #223041;font-size:13px}
-.dots{text-align:center;margin-top:8px;position:sticky;bottom:-16px;background:#0b0f14;padding:7px 0 9px;z-index:5;border-top:1px solid #1c2733}
+.zoomrow button{flex:1;padding:7px 0;background:#141b24;border:1px solid #223041;font-size:13px;transition:background .12s,transform .12s}
+.zoomrow button:active,.zoomrow button.pressed{background:#1f6feb;border-color:#2f81f7;transform:scale(.96)}
+.ptab:active,.tab:active,.sortbtn:active{background:#1f6feb;color:#fff}
+.dots{text-align:center;margin-top:8px;background:#0b0f14;padding:7px 0 9px;border-top:1px solid #1c2733;flex:none}
+.page.detail{display:flex;flex-direction:column;overflow:hidden}
+.page.detail .chartrow{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.page.detail .chartrow::-webkit-scrollbar{display:none}
 .dots i{display:inline-block;width:6px;height:6px;border-radius:3px;background:#2c3a4c;margin:0 3px;cursor:pointer;vertical-align:middle}
 .dots i.on{background:#1f6feb;width:14px}
 .cachetag{font-size:10px;color:#8b98a5}
 @media(min-width:900px){ /* 桌面外观：居中限宽不拉伸、图表加高、右栏加宽、hover/手型 */
  body{background:#070a0e}
- #viewport{left:50%;right:auto;transform:translateX(-50%);width:min(1180px,100vw);box-shadow:0 0 0 1px #1c2733}
- #tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(1180px,100vw)}
+ #viewport{left:50%;right:auto;transform:translateX(-50%);width:min(1024px,100vw);box-shadow:0 0 0 1px #1c2733}
+ #tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(1024px,100vw)}
  .tabpane,.page{scrollbar-width:thin}
  .tabpane::-webkit-scrollbar,.page::-webkit-scrollbar{display:block;width:8px}
  .tabpane::-webkit-scrollbar-thumb,.page::-webkit-scrollbar-thumb{background:#223041;border-radius:4px}
@@ -138,6 +144,9 @@ button:disabled{opacity:.5}
  .srow,.tab,.ptab,button,.qbtn{cursor:pointer}
  .srow:hover,.tab:hover,.ptab:hover{border-color:#2f81f7}
  .metrics{grid-template-columns:repeat(5,1fr)}
+ .srow canvas{max-width:240px}
+ .chartcol{max-width:760px}
+ #assetCurve{max-width:760px}
  .quad{grid-template-columns:repeat(4,1fr)}
 }
 </style>
@@ -157,7 +166,7 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.12"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const APP_VERSION="1.0.13"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
 const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
@@ -325,7 +334,14 @@ async function fetchK(code,period){
  try{if(!HAS_API)throw 0;const r=await fetchT("/api/kline?code="+code+"&period="+period,9000);
   if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
  if(period==="day")return sinaK(code,240,320);
- if(period==="week")return aggregateK(await sinaK(code,240,1023),"week");
+ if(period==="week"){ // 腾讯周K160根不复权（新浪聚合仅69根，MA60断口）；失败聚合兜底
+  for(let i=0;i<3;i++){try{
+   const sym=prefix(code)+code;
+   const res=await fetchT("https://ifzq.gtimg.cn/appstock/app/fqkline/get?param="+sym+",week,,,160,",8000);
+   const j=await res.json();const rows=j.data[sym].week;
+   if(rows&&rows.length>=100)return normalizeK(rows.map(r=>({t:r[0],open:+r[1],close:+r[2],high:+r[3],low:+r[4],vol:+r[5]})));
+  }catch(e){}}
+  return aggregateK(await sinaK(code,240,1023),"week")}
  if(period==="month"){ // 腾讯月K直连80根保MA60；新浪聚合仅约51根作兜底
   for(let i=0;i<3;i++){try{
    const sym=prefix(code)+code;
@@ -362,9 +378,8 @@ async function cachedFetch(key,fetcher,force){
 /* ============ 状态 ============ */
 let DATA=null,QUOTES={},tab="watch",sortMode=0,pageIdx=0,pages=[]; // sortMode 0默认 1涨幅↓ -1涨幅↑
 const detailState={}; // code -> {period,view:{count,end},cross}
-let curPeriod=(()=>{try{const v=localStorage.getItem("curPeriod");
- return["minute","fiveday","day","week","month","m5","m15","m30","m60"].includes(v)?v:"minute"}catch(e){return"minute"}})(); // 滑页/点进/刷新保留当前周期，不重置分时
-function setPeriod(per){curPeriod=per;try{localStorage.setItem("curPeriod",per)}catch(e){}}
+let curPeriod="minute"; // 默认分时：周期只在本次会话内继承（滑页/点进不重置），刷新恢复分时，不记localStorage
+function setPeriod(per){curPeriod=per}
 function sortLabel(){return sortMode===1?"涨幅排序 ↓":sortMode===-1?"涨幅排序 ↑":"涨幅排序"}
 function sortTitle(){return sortMode===1?"当前涨幅从高到低，点击改从低到高":sortMode===-1?"当前涨幅从低到高，点击恢复默认顺序":"当前默认顺序，点击按涨幅从高到低"}
 const READOUT_DEFAULT="悬停/长按看十字线 · 双指/滚轮缩放 · 拖动看历史 · 滑到边再滑换股";
@@ -531,8 +546,8 @@ function drawAssetCurve(a){const cv=$("#assetCurve");if(!cv)return;
  const init=DATA.initialCapital||20000;
  const vs=pts.map(p=>p.v).concat([init]);
  let mn=Math.min(...vs),mx=Math.max(...vs);
- // 纵轴最小跨度=初始资金1%（200元），小幅盈亏不被极端放大
- const minSpan=init*.01,mid=(mn+mx)/2;
+ // 纵轴最小跨度=初始资金0.2%（40元）：小幅盈亏看得见斜率，轴标明刻度不误导
+ const minSpan=init*.002,mid=(mn+mx)/2;
  if(mx-mn<minSpan){mn=mid-minSpan/2;mx=mid+minSpan/2}
  const pad=(mx-mn)*.12,lo=mn-pad,hi=mx+pad;
  const axisW=54,plotW=W-axisW-16,top=10,bot=H-34;
@@ -547,6 +562,8 @@ function drawAssetCurve(a){const cv=$("#assetCurve");if(!cv)return;
  ctx.moveTo(axisW,Y(init));ctx.lineTo(W-4,Y(init));ctx.stroke();ctx.setLineDash([]);
  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v)));
  ctx.strokeStyle=a.float>=0?"#f85149":"#3fb950";ctx.lineWidth=2;ctx.stroke();
+ ctx.lineTo(X(pts.length-1),bot);ctx.lineTo(X(0),bot);ctx.closePath();
+ ctx.fillStyle=a.float>=0?"rgba(248,81,73,.14)":"rgba(63,185,80,.14)";ctx.fill();
  pts.forEach((p,i)=>{ctx.fillStyle="#e6edf3";ctx.beginPath();
   ctx.arc(X(i),Y(p.v),3,0,7);ctx.fill();
   const lt=p.label,lw=ctx.measureText(lt).width;
@@ -617,8 +634,7 @@ function renderHoldings(){const el=$("#holdings");if(!el||!DATA)return;
   :'<div class="label">当前空仓</div>';
  el.querySelectorAll(".holdrow").forEach(r=>
   r.addEventListener("click",()=>openStock(r.dataset.code,"pos")));
- el.querySelectorAll(".spark").forEach(c=>drawSparkPlaceholder(c)); // 首绘虚线占位同步画，不等数据
- if(activePane==="home")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
+ el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
 function drawSparkPlaceholder(cv){try{ // 首绘占位：虚线中线+文案，数据到后被真实分时覆盖
  const W=cv.clientWidth||84,H=36,dpr=window.devicePixelRatio||1;
  cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
@@ -675,12 +691,14 @@ function renderList(){const el=$("#slist");if(!el)return;
     <div class="pc">${pct==null?"--":sgn(pct)+"%"}</div><div class="pr">${q?f2(q.price):"--"}</div></div></div>`}).join("")
   ||'<div class="card label">暂无股票</div>';
  el.querySelectorAll(".srow").forEach(r=>r.addEventListener("click",()=>goPage(+r.dataset.i+1)));
- el.querySelectorAll(".spark").forEach(c=>drawSparkPlaceholder(c));
- if(activePane==="market")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
-async function drawSpark(cv,code){try{
- if(!cv.dataset.doneKey)drawSparkPlaceholder(cv); // 首绘虚线占位，不留空白
- const hit=memCache["minute:"+code]||await cacheGet("minute:"+code);
- if(!hit){if(!SNAP){loadSnapshot().then(()=>drawSpark(cv,code));return}queueDownload("minute:"+code,()=>fetchMinute(code),()=>drawSpark(cv,code));return}
+ el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
+function drawSpark(cv,code){try{ // 同步首绘：缓存命中立即画真实分时，不先占位再覆盖
+ const hit=memCache["minute:"+code];
+ if(!hit){drawSparkPlaceholder(cv);
+  cacheGet("minute:"+code).then(h2=>{if(h2)drawSpark(cv,code);
+   else if(!SNAP&&!MINUTE_SEED)loadMinuteSeed().then(()=>drawSpark(cv,code));
+   else queueDownload("minute:"+code,()=>fetchMinute(code),()=>drawSpark(cv,code))});
+  return}
  const{data,ts}=hit;
  const cw=cv.clientWidth;if(cw<10)return; // 隐藏页不画，切回可见页按真实宽重画
  if(cv.dataset.doneKey===ts+"x"+cw)return;
@@ -707,9 +725,9 @@ const PERIODS=[["minute","分时"],["fiveday","五日"],["day","日K"],["week","
 function detailHTML(s){const pos=(DATA.positions||[]).find(p=>bare(p.code)===s.code);
  return `<div class="dhead"><div class="back" data-back>‹ 列表</div><b>${s.name}</b><span>${s.code}</span></div>
  <div class="dprice"><span class="pv" data-f="price">--</span><span class="pc" data-f="chg">--</span>
-  <span class="cachetag" data-f="cache"></span></div>
+  <span class="cachetag" data-f="cache"></span><span class="cachetag" data-f="datats"></span></div>
  <div class="metrics">
-  ${[["高","high"],["低","low"],["开","open"],["市值","cap"],["流通","floatCap"],["市盈TTM","pe"],
+  ${[["昨收","prev"],["高","high"],["低","low"],["开","open"],["市值","cap"],["流通","floatCap"],["市盈TTM","pe"],
      ["量比","volRatio"],["换手","turnover"],["成交额","amount"]].map(([n,k])=>
    `<div><span>${n}</span><b data-f="${k}">--</b></div>`).join("")}
  </div>
@@ -724,7 +742,7 @@ function detailHTML(s){const pos=(DATA.positions||[]).find(p=>bare(p.code)===s.c
    <div class="zoomrow"><button data-z="in" title="放大图表（看更少K线/分时点）">＋ 放大</button><button data-z="out" title="缩小图表（看更多历史）">－ 缩小</button><button data-z="reset" title="恢复默认显示范围">重置</button></div>
   </div>
   <div class="rail">
-   <div class="box"><div class="t">大单</div><div class="bookhead"><span>方向</span><span>价格</span><span>手数</span></div><div data-big>--</div></div>
+   <div class="box"><div class="t">大单</div><div class="bighead"><span>方向</span><span>时间</span><span>价格</span><span>手数</span></div><div data-big>--</div></div>
    <div class="box book" data-book></div>
    <div class="box"><div class="t" data-ticktitle>逐笔明细</div><div class="tickhead"><span>时间</span><span>价格</span><span>手数</span></div><div class="tickbox" data-ticks data-noswipe><div class="mut">加载中…</div></div></div>
   </div>
@@ -751,7 +769,7 @@ function buildPages(keepCode){const track=$("#track");const list=curList();
  renderAccount();applyTransform(false);updateDots();
  if(pageIdx>0)loadDetail(pages[pageIdx].stock.code)}
 function ensureDetail(p){if(!p||p.type!=="detail"||p.built)return p;
- const s=p.stock,el=p.el;p.built=true;el.dataset.built=1;el.innerHTML=detailHTML(s);
+ const s=p.stock,el=p.el;p.built=true;el.dataset.built=1;el.classList.add("detail");el.innerHTML=detailHTML(s);
  el.querySelector("[data-back]").addEventListener("click",()=>goPage(0));
  el.querySelectorAll(".ptab").forEach(t=>t.addEventListener("click",()=>{
   setPeriod(t.dataset.p);
@@ -759,6 +777,7 @@ function ensureDetail(p){if(!p||p.type!=="detail"||p.built)return p;
   pages.forEach(pg=>{if(pg.built)pg.el.querySelectorAll(".ptab").forEach(x=>x.classList.toggle("on",x.dataset.p===curPeriod))});
   clearCross(s.code);loadDetail(s.code);preloadNeighbors()}));
  el.querySelectorAll("[data-z]").forEach(b=>b.addEventListener("click",()=>{
+  b.classList.add("pressed");setTimeout(()=>b.classList.remove("pressed"),180);
   zoomDetail(s.code,b.dataset.z==="in"?0.625:b.dataset.z==="out"?1.6:0)}));
  bindChartGestures(el,s.code);updateDots();return p}
 function updateDots(){pages.forEach((p,i)=>{if(p.type!=="detail")return;
@@ -793,7 +812,7 @@ function renderQuoteHead(code){const p=pageOf(code),q=QUOTES[code];if(!p||!p.bui
  const el=p.el,set=(k,v)=>{const n=el.querySelector(`[data-f="${k}"]`);if(n)n.textContent=v};
  const pv=el.querySelector('[data-f="price"]');pv.textContent=f2(q.price);pv.className="pv "+cls(q.pct);
  const pc=el.querySelector('[data-f="chg"]');pc.textContent=sgn(q.chg)+"  "+sgn(q.pct)+"%";pc.className="pc "+cls(q.pct);
- set("high",f2(q.high));set("low",f2(q.low));set("open",f2(q.open));
+ set("prev",f2(q.prev));set("high",f2(q.high));set("low",f2(q.low));set("open",f2(q.open));
  set("cap",q.cap?fmt(q.cap)+"亿":"--");set("floatCap",q.floatCap?fmt(q.floatCap)+"亿":"--");
  set("pe",q.pe?f2(q.pe):"--");set("volRatio",f2(volRatioOf(code)));
  set("turnover",f2(q.turnover)+"%");set("amount",fmt(q.amount/1e8)+"亿");
@@ -815,7 +834,7 @@ function renderQuoteHead(code){const p=pageOf(code),q=QUOTES[code];if(!p||!p.bui
   let big=null;q.book.forEach(b=>{[["卖",b.ap,b.av],["买",b.bp,b.bv]].forEach(([d,pr,v])=>{
    if(v&&(!big||v>big[2]))big=[d,pr,v]})});
   bigEl.innerHTML=big?
-   `<div class="bigrow"><span class="${big[0]==="买"?"up":"down"}">${big[0]}</span><span>${f2(big[1])}</span><span>${big[2]}</span></div><div class="mut" style="font-size:10px">盘口最大档（逐笔加载后换大单榜）</div>`:"--"}}
+   `<div class="bigrow"><span class="${big[0]==="买"?"up":"down"}">${big[0]}</span><span class="mut">盘口</span><span>${f2(big[1])}</span><span>${big[2]}</span></div><div class="mut" style="font-size:10px">盘口最大档（逐笔加载后换大单榜）</div>`:"--"}}
 async function loadTicks(code){const p=pageOf(code);if(!p||!p.built)return;
  const box=p.el.querySelector("[data-ticks]");
  if(box.dataset.loaded&&!tradingNow())return; // 已下载明细常驻，收盘后绝不重拉
@@ -831,7 +850,7 @@ async function loadTicks(code){const p=pageOf(code);if(!p||!p.built)return;
   const bigEl=p.el.querySelector("[data-big]");
   if(bigEl){const top=rows.slice().sort((a,b)=>b.vol-a.vol).slice(0,3);
    bigEl.dataset.src="ticks";
-   bigEl.innerHTML=top.map(t=>`<div class="bigrow"><span class="${t.dir===1?"up":t.dir===2?"down":"mut"}">${t.dir===1?"买":t.dir===2?"卖":"中"} ${t.t.slice(0,5)}</span><span class="${cls(t.price-prev)}">${f2(t.price)}</span><span>${Math.round(t.vol)}</span></div>`).join("")
+   bigEl.innerHTML=top.map(t=>`<div class="bigrow"><span class="${t.dir===1?"up":t.dir===2?"down":"mut"}">${t.dir===1?"买":t.dir===2?"卖":"中"}</span><span class="mut">${t.t.slice(0,5)}</span><span class="${cls(t.price-prev)}">${f2(t.price)}</span><span>${Math.round(t.vol)}</span></div>`).join("")
     +'<div class="mut" style="font-size:10px">逐笔大单榜前3（手）</div>'}}
  catch(e){ // 明细源不可用时用分时分钟量兜底并标注
   try{const{data}=await cachedFetch("minute:"+code,()=>fetchMinute(code));
@@ -858,7 +877,7 @@ async function loadDetail(code,force){const p=ensureDetail(pageOf(code));if(!p)r
      (/^m(5|15|30|60)$/.test(st.period)&&days.size<2))hit=null}
  if(hit){ // 下载缓存命中：只读本地立即出图，零等待；增量后台静默合并后原地重绘
   st.data=hit.data;st.dataTs=hit.ts;skel.style.display="none";scheduleDraw(code);
-  el.querySelector('[data-f="cache"]').textContent="行情数据 "+fmtTs(hit.ts);
+  el.querySelector('[data-f="datats"]').textContent="数据 "+fmtTs(hit.ts);
   if(force||(tradingNow()&&Date.now()-hit.ts>45000))
    fetchAndStore(key,fetcher).then(v=>{if(detailState[code].period===st.period){
     st.data=v.data;st.dataTs=v.ts;scheduleDraw(code)}}).catch(()=>{});
@@ -866,13 +885,23 @@ async function loadDetail(code,force){const p=ensureDetail(pageOf(code));if(!p)r
  const skelTimer=setTimeout(()=>{if(detailState[code].period===st.period)skel.style.display="flex"},250);
  try{const v=await fetchAndStore(key,fetcher);clearTimeout(skelTimer);
   st.data=v.data;st.dataTs=v.ts;skel.style.display="none";scheduleDraw(code);
-  el.querySelector('[data-f="cache"]').textContent="行情数据 "+fmtTs(v.ts)}
+  el.querySelector('[data-f="datats"]').textContent="数据 "+fmtTs(v.ts)}
  catch(e){clearTimeout(skelTimer);skel.style.display="none";
   const col=el.querySelector(".chartcol");
   let err=col.querySelector(".errbox");
   if(!err){err=document.createElement("div");err.className="errbox";col.appendChild(err)}
   err.innerHTML=`<div>行情加载失败：${e.message||e}</div><button>重试</button>`;
   err.querySelector("button").addEventListener("click",()=>{err.remove();loadDetail(code,true)})}}
+function axisFmt(period,t){t=String(t); // 横轴唯一格式：主图/相对量/MACD共用
+ if(period==="minute")return t.length===4?t.slice(0,2)+":"+t.slice(2):t.slice(-5);
+ if(period==="fiveday")return t.slice(0,5);
+ if(/^m(5|15|30|60)$/.test(period))return t.slice(5,10)+" "+t.slice(11,16);
+ if(period==="month")return t.slice(2,7);
+ return t.slice(2,10)} // 日/周 YY-MM-DD
+function axisTicks(period,len){const n=period==="minute"?6:/^m/.test(period)?5:6;
+ const out=[];for(let k=0;k<n;k++)out.push(Math.round(k*(len-1)/Math.max(1,n-1)));
+ return[...new Set(out)]}
+function dayPart(t){return String(t).slice(0,10)}
 function ema(arr,n){const k=2/(n+1);let e=arr[0];return arr.map(v=>e=v*k+e*(1-k))}
 function macd(closes){const e12=ema(closes,12),e26=ema(closes,26);
  const dif=closes.map((_,i)=>e12[i]-e26[i]);const dea=ema(dif,9);
@@ -880,9 +909,23 @@ function macd(closes){const e12=ema(closes,12),e26=ema(closes,26);
 function ma(arr,n){const out=new Array(arr.length).fill(null);let sum=0; // 前缀和 O(n)，旧版 slice+reduce 为 O(n²) 卡顿主因之一
  for(let i=0;i<arr.length;i++){sum+=arr[i];if(i>=n)sum-=arr[i-n];if(i>=n-1)out[i]=sum/n}return out}
 const _indCache=new WeakMap(); // 指标按数据对象缓存，缩放/平移不重算 MA/MACD
-function indicators(data,isMin){let c=_indCache.get(data);
+function indicators(data,isMin,period){let c=_indCache.get(data);
  if(!c){const closes=data.map(d=>isMin?d.price:d.close);
-  c={closes,mas:[5,10,20,60].map(n=>ma(closes,n)),macd:macd(closes)};_indCache.set(data,c)}
+  if(period==="fiveday"){ // 五日MA/MACD逐日重置，隔夜不拉直、不串日
+   const mas=[5,10,20,60].map(()=>new Array(data.length).fill(null));
+   const dif=new Array(data.length).fill(0),dea=new Array(data.length).fill(0),bar=new Array(data.length).fill(0);
+   let s=0;
+   for(let i=1;i<=data.length;i++){
+    if(i===data.length||String(data[i].t).slice(0,5)!==String(data[s].t).slice(0,5)){
+     const seg=closes.slice(s,i);
+     [5,10,20,60].forEach((n,mi)=>{const m=ma(seg,n);
+      for(let j=0;j<seg.length;j++)mas[mi][s+j]=m[j]});
+     const mc=macd(seg);
+     for(let j=0;j<seg.length;j++){dif[s+j]=mc.dif[j];dea[s+j]=mc.dea[j];bar[s+j]=mc.bar[j]}
+     s=i}}
+   c={closes,mas,macd:{dif,dea,bar}}}
+  else c={closes,mas:[5,10,20,60].map(n=>ma(closes,n)),macd:macd(closes)};
+  _indCache.set(data,c)}
  return c}
 function setupCanvas(cv,h){const dpr=Math.min(window.devicePixelRatio||1,2);
  const W=cv.clientWidth||260,bw=Math.round(W*dpr),bh=Math.round(h*dpr);
@@ -931,7 +974,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
   if(q&&q.limitUp>0)mx=Math.max(mx,Math.min(mx,prev*1.02))}
  const pos=(DATA.positions||[]).find(x=>bare(x.code)===code);
  if(pos){mn=Math.min(mn,pos.cost);mx=Math.max(mx,pos.cost)}
- {const _ind=indicators(data,isMin); // MA入轴：周/月MA60等均线不被裁切
+ {const _ind=indicators(data,isMin,st.period); // MA入轴：周/月MA60等均线不被裁切
   _ind.mas.forEach(m=>{for(let i=start;i<end;i++){const v=m[i];
    if(v!=null){if(v<mn)mn=v;if(v>mx)mx=v}}})}
  if(mx-mn<1e-6){mx+=.01;mn-=.01}
@@ -949,7 +992,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
   if(q&&q.limitDown>0&&q.limitDown>mn){ctx.strokeStyle="rgba(63,185,80,.5)";ctx.beginPath();
    ctx.moveTo(0,Y(q.limitDown));ctx.lineTo(plotW,Y(q.limitDown));ctx.stroke()}
   const step=Math.max(1,Math.floor(view.length/plotW)); // 降采样到像素宽，五日1200点不全画
-  const indMin=indicators(data,true);
+  const indMin=indicators(data,true,st.period);
   const dayKey=d=>String(d.t).slice(0,5); // 五日跨日断线：不连跳空竖线，画日分隔虚线
   const breaks=new Set();for(let i=1;i<view.length;i++)
    if(st.period==="fiveday"&&dayKey(view[i])!==dayKey(view[i-1]))breaks.add(i);
@@ -974,7 +1017,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
   ctx.fillStyle="#8b98a5";
   ctx.fillText("均价 "+f2(last.avg)+" 最新 "+f2(last.price)+" "+sgn((last.price/prev-1)*100)+"%",4,14+legendRows*13);
 }
- else{const ind=indicators(data,false);
+ else{const ind=indicators(data,false,st.period);
   const mas=MA_DEFS;
   const bw=Math.max(1,slot*.65);
   view.forEach((d,i)=>{const up=d.close>=d.open,col=up?"#f85149":"#3fb950";
@@ -983,9 +1026,13 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
    const y1=Y(Math.max(d.open,d.close)),y2=Y(Math.min(d.open,d.close));
    ctx.fillRect(X(i)-bw/2,y1,bw,Math.max(1,y2-y1))});
   mas.forEach(([n,col],mi)=>{const m=ind.mas[mi];ctx.strokeStyle=col;ctx.lineWidth=1;
-   ctx.beginPath();let started=false;
-   for(let i=start;i<end;i++){if(m[i]==null)continue;
-    const x=X(i-start),y=Y(m[i]);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}
+   ctx.beginPath();let started=false,prevT=null;
+   for(let i=start;i<end;i++){if(m[i]==null){started=false;continue}
+    // 分钟K跨隔夜、周/日/月跨长假断线，不拉直连
+    if(prevT!=null){const gap=(Date.parse(dayPart(data[i].t))-Date.parse(dayPart(prevT)))/864e5;
+     const lim=/^m/.test(st.period)?0:st.period==="week"?10:st.period==="month"?45:5;
+     if(gap>lim)started=false}
+    const x=X(i-start),y=Y(m[i]);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true;prevT=data[i].t}
    ctx.stroke()});
   drawMALegend(ctx,ind,st.cross!=null?start+st.cross:end-1,plotW,14); // 带数值，窄屏自动两行
 
@@ -1015,12 +1062,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
  // 日期轴：独立条带（量柱止于238，标签242起），不压量柱；多刻度短格式
  ctx.fillStyle="#0e141d";ctx.fillRect(0,labelTop-2,plotW,H-labelTop+2);
  ctx.strokeStyle="#1c2733";ctx.beginPath();ctx.moveTo(0,labelTop-2);ctx.lineTo(plotW,labelTop-2);ctx.stroke();
- const fmtT=t=>{t=String(t);
-  if(st.period==="minute")return t.length===4?t.slice(0,2)+":"+t.slice(2):t.slice(-5);
-  if(st.period==="fiveday")return t.slice(0,5);
-  if(/^m(5|15|30|60)$/.test(st.period))return t.slice(5,16);
-  if(st.period==="month")return t.slice(0,7);
-  return t.slice(2,10)}; // 日/周 YY-MM-DD，短格式容更多刻度
+ const fmtT=t=>axisFmt(st.period,t);
  ctx.fillStyle="#8b98a5";ctx.font="10px sans-serif";
  let lastRight=-1;
  if(st.period==="fiveday"){ // 五日量柱下逐日日期标签：每交易日一段居中
@@ -1030,9 +1072,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
    const t=String(view[si].t).slice(0,5),w=ctx.measureText(t).width;
    const cx=(X(si)+X(ei))/2;let x=Math.max(0,Math.min(plotW-w,cx-w/2));
    if(x<lastRight+4)return;ctx.fillText(t,x,H-4);lastRight=x+w})}
- else{const nTick=st.period==="minute"?6:/^m/.test(st.period)?5:6; // 横轴刻度加密
-  const ticks=[];for(let k=0;k<nTick;k++)ticks.push(Math.round(k*(view.length-1)/Math.max(1,nTick-1)));
-  [...new Set(ticks)].forEach((i,ki,arr)=>{const t=fmtT(view[i].t),w=ctx.measureText(t).width;
+ else{axisTicks(st.period,view.length).forEach((i,ki,arr)=>{const t=fmtT(view[i].t),w=ctx.measureText(t).width;
    let x=Math.max(0,Math.min(plotW-w,X(i)-w/2));
    if(x<lastRight+4&&ki!==arr.length-1)return;
    if(ki===arr.length-1&&x<lastRight+4)x=Math.max(0,lastRight+4);
@@ -1048,7 +1088,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
  drawMacd(code,view,start,end,isMin);drawVolPanel(code,view,isMin)}
 function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState[code];
  const cv=p.el.querySelector("[data-macd]");const{ctx,W,H}=setupCanvas(cv,66);
- const m=indicators(st.data,isMin).macd;const dif=m.dif.slice(start,end),dea=m.dea.slice(start,end),bar=m.bar.slice(start,end);
+ const m=indicators(st.data,isMin,st.period).macd;const dif=m.dif.slice(start,end),dea=m.dea.slice(start,end),bar=m.bar.slice(start,end);
  let mx=1e-6;for(let i=0;i<bar.length;i++){const a=Math.abs(bar[i]),b=Math.abs(dif[i]),c=Math.abs(dea[i]);
   if(a>mx)mx=a;if(b>mx)mx=b;if(c>mx)mx=c}
  const plotW=W-44; // 与主图同宽，横轴对齐
@@ -1060,9 +1100,13 @@ function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState
   const bw=Math.max(1,step*plotW/view.length*.6);
   ctx.fillRect(X(i)-bw/2,Math.min(Y(b),H/2),bw,Math.max(1,Math.abs(Y(b)-H/2)))}
  [[dif,"#e6edf3"],[dea,"#d29922"]].forEach(([arr,col])=>{ctx.strokeStyle=col;ctx.lineWidth=1;
-  ctx.beginPath();for(let i=0;i<arr.length;i+=step){const v=arr[i];
-   i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v))}
-  ctx.lineTo(X(arr.length-1),Y(arr[arr.length-1]));ctx.stroke()});
+  ctx.beginPath();let started=false,prevD=null;
+  for(let i=0;i<arr.length;i+=step){const v=arr[i],dp=dayPart(view[i].t);
+   if(prevD!=null&&dp!==prevD&&(st.period==="fiveday"||/^m/.test(st.period)))started=false;
+   started?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));started=true;prevD=dp}
+  ctx.stroke()});
+ if(st.cross!=null){ctx.strokeStyle="#5b6b7d";ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(X(st.cross),0);ctx.lineTo(X(st.cross),H);ctx.stroke();ctx.setLineDash([])}
  p.el.querySelector("[data-macdlab]").textContent=
   `MACD DIFF ${f3(dif[dif.length-1])} DEA ${f3(dea[dea.length-1])}`}
 function drawVolPanel(code,view,isMin){const p=pageOf(code),st=detailState[code];
@@ -1090,20 +1134,12 @@ function drawVolPanel(code,view,isMin){const p=pageOf(code),st=detailState[code]
  ctx.strokeStyle="#c9d4e0";ctx.setLineDash([3,3]);
  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(plotW,y);ctx.stroke();ctx.setLineDash([]);
  ctx.font="10px sans-serif";
- const mt="均量 1.0",mw=ctx.measureText(mt).width;
- const mxLab=Math.max(2,Math.min(plotW-mw-4,plotW-mw-4)); // 标签完整落在绘图区内，不遮挡不裁切
- const myLab=Math.max(10,Math.min(plotH,y-3));
- ctx.fillStyle="rgba(14,20,29,.82)";ctx.fillRect(mxLab-2,myLab-9,mw+4,12);
- ctx.fillStyle="#c9d4e0";ctx.fillText(mt,mxLab,myLab);
- ctx.fillStyle="#8b98a5";ctx.fillText(f2(mx)+"倍",plotW+4,10); // 倍数刻度放价格轴区，与主图价格刻度同列
+ ctx.fillStyle="#8b98a5";ctx.fillText(f2(mx)+"倍",plotW+4,10); // 倍数/均量标签放右侧轴区，不压柱
+ ctx.fillStyle="#c9d4e0";
+ ctx.fillText("均量1.0",plotW+2,Math.max(22,Math.min(plotH+4,y+3)));
  // 横轴日期标签：五日逐日，其余均匀5刻度
  let lastRight=-1;
- const fmtV=t=>{t=String(t);
-  if(st.period==="minute")return t.length===4?t.slice(0,2)+":"+t.slice(2):t.slice(-5);
-  if(st.period==="fiveday")return t.slice(0,5);
-  if(/^m/.test(st.period))return t.slice(5,16);
-  if(st.period==="month")return t.slice(0,7);
-  return t.slice(2,10)};
+ const fmtV=t=>axisFmt(st.period,t);
  if(isFive){
   const starts=[0];for(let i=1;i<view.length;i++)
    if(String(view[i].t).slice(0,5)!==String(view[i-1].t).slice(0,5))starts.push(i);
@@ -1113,17 +1149,17 @@ function drawVolPanel(code,view,isMin){const p=pageOf(code),st=detailState[code]
    const t=fmtV(view[si].t),w=ctx.measureText(t).width;
    const cx=(X(si)+X(ei))/2;let x=Math.max(0,Math.min(plotW-w,cx-w/2));
    if(x<lastRight+4)return;ctx.fillStyle="#8b98a5";ctx.fillText(t,x,H-3);lastRight=x+w})}
- else{const nTick=st.period==="minute"?6:/^m/.test(st.period)?5:6; // 与主图同刻度数同索引，日期只取真实数据行（交易日）
-  const ticks=[];for(let k=0;k<nTick;k++)ticks.push(Math.round(k*(view.length-1)/Math.max(1,nTick-1)));
-  [...new Set(ticks)].forEach((i,ki,arr)=>{const t=fmtV(view[i].t),w=ctx.measureText(t).width;
+ else{axisTicks(st.period,view.length).forEach((i,ki,arr)=>{const t=fmtV(view[i].t),w=ctx.measureText(t).width;
    let x=Math.max(0,Math.min(plotW-w,X(i)-w/2));
    if(x<lastRight+4&&ki!==arr.length-1)return;
    if(ki===arr.length-1&&x<lastRight+4)x=Math.max(0,lastRight+4);
    ctx.fillText(t,x,H-3);lastRight=x+w})}
- const vr=volRatioOf(code); // 与上方指标区同一数字
- const head=p.el.querySelector('[data-f="volRatio"]');if(head)head.textContent=f2(vr);
+ if(st.cross!=null){ctx.strokeStyle="#5b6b7d";ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(X(st.cross),0);ctx.lineTo(X(st.cross),H);ctx.stroke();ctx.setLineDash([])}
+ const head=p.el.querySelector('[data-f="volRatio"]'); // 量比只在指标区显示，与相对量柱分开不混述
+ if(head)head.textContent=f2(volRatioOf(code));
  p.el.querySelector("[data-vollab]").textContent=
-  "量比 "+f2(vr)+"（与上方指标一致）· 黄柱≥均量 灰柱<均量 虚线=均量1.0"
+  "相对均量（每根量÷均量）· 黄柱≥1 灰柱<1 虚线=1.0"
   +(clipped?" · 尖峰截断至"+f2(cap)+"倍（红标）":"")}
 function zoomDetail(code,factor,anchorRatio){const st=detailState[code];
  if(!st.data)return;if(factor===0){st.view=null;clearCross(code);drawDetail(code);return}
@@ -1219,7 +1255,21 @@ function bindOneChart(cv,code,isMain){if(!cv)return;
  vp.addEventListener("pointerup",end);vp.addEventListener("pointercancel",end)})();
 
 /* ============ 快照（Pages主数据源）：snapshot.json种子缓存，迷你分时/K线全周期零跨域 ============ */
-let SNAP=null,snapPromise=null;
+let SNAP=null,snapPromise=null,MINUTE_SEED=false,minutePromise=null;
+function redrawAllSparks(){document.querySelectorAll("canvas.spark").forEach(c=>{
+ delete c.dataset.doneKey;drawSpark(c,c.dataset.code)})}
+function loadMinuteSeed(){if(minutePromise)return minutePromise; // 小文件先行：首页迷你首绘不等3.8MB大快照
+ minutePromise=(async()=>{try{
+  const r=await fetchT("minute.json?t="+Date.now(),6000);if(!r.ok)return false;
+  const j=await r.json();const ts=parseTs(j.generatedAt)||Date.now();
+  if(j.quotes&&Object.keys(j.quotes).length){const sq=Object.assign({},j.quotes);
+   INDICES.forEach(i=>{const q=sq[i.code];if(q&&!(q.price>1000&&/指数|成指|板指/.test(q.name||"")))delete sq[i.code]});
+   QUOTES=Object.assign({},sq,QUOTES);lastQuoteTs=quoteTsOf(sq)||ts}
+  for(const c in j.minute||{})if(j.minute[c].length)
+   memCache["minute:"+c]={ts,data:trimData("minute:"+c,trimAfterHours(j.minute[c]))};
+  MINUTE_SEED=true;renderSync();if(DATA)renderAccount();redrawAllSparks();
+  return true}catch(e){return false}})();
+ return minutePromise}
 function loadSnapshot(force){if(snapPromise&&!force)return snapPromise; // 单飞：多张迷你图不再并发重复拉3.7MB快照
  snapPromise=loadSnapshotOnce().finally(()=>{if(SNAP)snapPromise=Promise.resolve(true);else snapPromise=null});
  return snapPromise}
@@ -1236,7 +1286,7 @@ async function loadSnapshotOnce(){try{
  for(const c in SNAP.klineDay||{})seed("kline:day:"+c,normalizeK(SNAP.klineDay[c]));
  for(const per in SNAP.kline||{})for(const c in SNAP.kline[per])seed("kline:"+per+":"+c,normalizeK(SNAP.kline[per][c]));
  for(const c in SNAP.ticks||{})seed("ticks:"+c,cleanTicks(SNAP.ticks[c]));
- renderSync();if(DATA)renderAccount();
+ renderSync();if(DATA)renderAccount();redrawAllSparks();
  const p=pages[pageIdx];if(p&&p.type==="detail")loadDetail(p.stock.code);
  return true}catch(e){return false}}
 
@@ -1350,8 +1400,8 @@ async function checkUpdate(manual){const msg=$("#msg"),btn=$("#checkUpdate");
  if(!DATA){try{DATA=await(await fetch("data.json")).json()}catch(e){DATA={positions:[],trades:[],rules:[]}}}
  try{const mk=allCodes().map(c=>"minute:"+c);const cached=await DB.getMany(mk); // 本地库分时预载，首页迷你首绘不空白
   mk.forEach(k=>{if(cached[k])memCache[k]=cached[k]})}catch(e){}
- const snapP=loadSnapshot();
- await Promise.race([snapP,new Promise(r=>setTimeout(r,3000))]); // 首绘前等快照(上限3秒)：首页迷你首绘即真实分时，不先占位
+ const snapP=loadSnapshot();const minuteP=loadMinuteSeed();
+ await Promise.race([minuteP,new Promise(r=>setTimeout(r,1500))]); // 首绘前等小文件minute.json(上限1.5秒)：首页迷你首绘即真实分时
  buildStaticPanes();buildPages();switchTab("home");
  idle(async()=>{await snapP;await loadData();if(HAS_API)downloadAll(false);else dlStatusDone();refreshQuotes();checkUpdate(false)});
  // 不再按时间清理缓存：已下载数据常驻本地库
