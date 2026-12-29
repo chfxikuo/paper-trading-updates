@@ -127,7 +127,7 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.4"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const APP_VERSION="1.0.5"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
 const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
@@ -723,6 +723,21 @@ function setupCanvas(cv,h){const dpr=Math.min(window.devicePixelRatio||1,2);
 let _drawQueued=new Set();
 function scheduleDraw(code){if(_drawQueued.has(code))return;_drawQueued.add(code); // rAF合帧
  requestAnimationFrame(()=>{_drawQueued.delete(code);drawDetail(code)})}
+const MA_DEFS=[[5,"#e6edf3"],[10,"#d29922"],[20,"#bc8cff"],[60,"#3fb950"]];
+function drawMALegend(ctx,ind,idx,plotW,topY){ // 图例带数值：十字线处优先，无十字线取可见最新；窄屏自动两行不挤价格轴
+ const items=MA_DEFS.map(([n,col],mi)=>{const v=ind.mas[mi][idx];
+  return{t:"MA"+n+" "+(v==null?"--":f2(v)),col}});
+ ctx.font="10px sans-serif";
+ const widths=items.map(it=>ctx.measureText(it.t).width);
+ const total=widths.reduce((a,b)=>a+b,0)+10*3;
+ const rows=total<=plotW-8?[items]:[items.slice(0,2),items.slice(2)];
+ const rowW=rows.map(r=>r.reduce((a,it)=>a+ctx.measureText(it.t).width,0)+10*(r.length-1));
+ ctx.fillStyle="rgba(14,20,29,.72)";
+ ctx.fillRect(2,topY-10,Math.max(...rowW)+6,rows.length*13+3);
+ rows.forEach((r,ri)=>{let lx=5;
+  r.forEach(it=>{ctx.fillStyle=it.col;ctx.fillText(it.t,lx,topY+ri*13);
+   lx+=ctx.measureText(it.t).width+10})});
+ ctx.font="10px sans-serif";return rows.length}
 function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
  const st=detailState[code],el=p.el,data=st.data;if(!data||!data.length)return;
  const q=QUOTES[code],prev=q?q.prev:(data[0].close||data[0].price);
@@ -758,6 +773,13 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
   if(q&&q.limitDown>0&&q.limitDown>mn){ctx.strokeStyle="rgba(63,185,80,.5)";ctx.beginPath();
    ctx.moveTo(0,Y(q.limitDown));ctx.lineTo(plotW,Y(q.limitDown));ctx.stroke()}
   const step=Math.max(1,Math.floor(view.length/plotW)); // 降采样到像素宽，五日1200点不全画
+  const indMin=indicators(data,true);
+  MA_DEFS.forEach(([n,col],mi)=>{const m=indMin.mas[mi];
+   ctx.strokeStyle=col;ctx.lineWidth=1;ctx.globalAlpha=.75;ctx.beginPath();let started=false;
+   for(let i=start;i<end;i+=step){if(m[i]==null)continue;
+    const x=X(i-start),y=Y(m[i]);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}
+   if(m[end-1]!=null)ctx.lineTo(X(view.length-1),Y(m[end-1]));
+   ctx.stroke();ctx.globalAlpha=1});
   ctx.beginPath();for(let i=0;i<view.length;i+=step){const d=view[i];
    i?ctx.lineTo(X(i),Y(d.price)):ctx.moveTo(X(i),Y(d.price))}
   ctx.lineTo(X(view.length-1),Y(view[view.length-1].price));
@@ -767,11 +789,12 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
   ctx.lineTo(X(view.length-1),Y(view[view.length-1].avg));
   ctx.strokeStyle="#d29922";ctx.lineWidth=1.2;ctx.stroke();
   const last=view[view.length-1];
+  const legendRows=drawMALegend(ctx,indMin,st.cross!=null?start+st.cross:end-1,plotW,14);
   ctx.fillStyle="#8b98a5";
-  ctx.fillText("均价 "+f2(last.avg)+" 最新 "+f2(last.price)+" "+sgn((last.price/prev-1)*100)+"%",4,14);
+  ctx.fillText("均价 "+f2(last.avg)+" 最新 "+f2(last.price)+" "+sgn((last.price/prev-1)*100)+"%",4,14+legendRows*13);
 }
  else{const ind=indicators(data,false);
-  const mas=[[5,"#e6edf3"],[10,"#d29922"],[20,"#bc8cff"],[60,"#3fb950"]];
+  const mas=MA_DEFS;
   const bw=Math.max(1,slot*.65);
   view.forEach((d,i)=>{const up=d.close>=d.open,col=up?"#f85149":"#3fb950";
    ctx.strokeStyle=col;ctx.fillStyle=col;
@@ -783,8 +806,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
    for(let i=start;i<end;i++){if(m[i]==null)continue;
     const x=X(i-start),y=Y(m[i]);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}
    ctx.stroke()});
-  let lx=4;mas.forEach(([n,col])=>{ctx.fillStyle=col;const t="MA"+n;
-   ctx.fillText(t,lx,14);lx+=ctx.measureText(t).width+10}); // 只标名不带值，避免窄屏挤进价格轴
+  drawMALegend(ctx,ind,st.cross!=null?start+st.cross:end-1,plotW,14); // 带数值，窄屏自动两行
 
   // B/S 标记
   (DATA.trades||[]).filter(t=>bare(t.code)===code).forEach(t=>{
