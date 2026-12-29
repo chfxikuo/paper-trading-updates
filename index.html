@@ -128,6 +128,7 @@ button:disabled{opacity:.5}
 .page.detail{display:flex;flex-direction:column;overflow:hidden}
 .page.detail .chartrow{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
 .page.detail .chartrow::-webkit-scrollbar{display:none}
+.page.detail .dhead,.page.detail .dprice,.page.detail .metrics,.page.detail .holdstrip,.page.detail .ptabs,.page.detail .readout,.page.detail .dots{touch-action:pan-y}
 .dots i{display:inline-block;width:6px;height:6px;border-radius:3px;background:#2c3a4c;margin:0 3px;cursor:pointer;vertical-align:middle}
 .dots i.on{background:#1f6feb;width:14px}
 .cachetag{font-size:10px;color:#8b98a5}
@@ -166,7 +167,7 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.13"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const APP_VERSION="1.0.14"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
 const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
@@ -382,7 +383,7 @@ let curPeriod="minute"; // 默认分时：周期只在本次会话内继承（�
 function setPeriod(per){curPeriod=per}
 function sortLabel(){return sortMode===1?"涨幅排序 ↓":sortMode===-1?"涨幅排序 ↑":"涨幅排序"}
 function sortTitle(){return sortMode===1?"当前涨幅从高到低，点击改从低到高":sortMode===-1?"当前涨幅从低到高，点击恢复默认顺序":"当前默认顺序，点击按涨幅从高到低"}
-const READOUT_DEFAULT="悬停/长按看十字线 · 双指/滚轮缩放 · 拖动看历史 · 滑到边再滑换股";
+const READOUT_DEFAULT="悬停/长按看十字线 · 双指/滚轮缩放 · 拖动看历史 · 图表上下区域左右滑换股";
 function clearCross(code){const st=detailState[code];const had=st&&st.cross!=null;
  if(st)st.cross=null;
  const p=pages.find(x=>x.stock&&x.stock.code===code);
@@ -438,7 +439,7 @@ function homePaneHTML(){return `
   <div class="bar"><i id="progressBar"></i></div><div class="label" id="progressText"></div></div>
  <div class="card"><h2>持仓概览</h2><div class="holdhead"><span class="nm">持仓</span><span class="sp">分时</span><span class="pc">现价 · 浮盈</span></div><div id="holdings"></div></div>`}
 function marketListHTML(){return `
- <h1>行情</h1><div class="sub">自选 / 持仓 / 盯盘 · 点股票看详情，左右滑换股</div>
+ <h1>行情</h1><div class="sub">自选 / 持仓 / 盯盘 · 点股票看详情，图表上下区域左右滑换股</div>
  <div class="idxbar" id="idxbar">${INDICES.map(i=>`<div class="idx"><div class="n">${i.name}</div><div class="v" id="idx-${i.code}">--</div><div class="p" id="idxp-${i.code}">--</div></div>`).join("")}</div>
  <div class="tabs">
   <div class="tab" data-tab="watch">自选股</div><div class="tab" data-tab="pos">持仓股</div>
@@ -733,7 +734,7 @@ function detailHTML(s){const pos=(DATA.positions||[]).find(p=>bare(p.code)===s.c
  </div>
  ${pos?`<div class="holdstrip" data-hold>持仓 ${pos.shares}股 · 成本 ${pos.cost} · <span data-f="pnl">--</span>${pos.stopLoss?" · 止损 "+pos.stopLoss:""}${pos.pivot?" · 枢轴 "+pos.pivot:""}</div>`:""}
  <div class="ptabs">${PERIODS.map(([k,n])=>`<div class="ptab" data-p="${k}">${n}</div>`).join("")}</div>
- <div class="readout" data-readout>悬停/长按看十字线 · 双指/滚轮缩放 · 拖动看历史 · 滑到边再滑换股</div>
+ <div class="readout" data-readout>悬停/长按看十字线 · 双指/滚轮缩放 · 拖动看历史 · 图表上下区域左右滑换股</div>
  <div class="chartrow">
   <div class="chartcol">
    <canvas data-main></canvas><div class="skel" data-skel style="display:none">加载中…</div>
@@ -786,7 +787,7 @@ function updateDots(){pages.forEach((p,i)=>{if(p.type!=="detail")return;
  d.innerHTML=`<button data-nav="-1" title="上一只" style="padding:4px 12px;background:#141b24;border:1px solid #223041;font-size:13px">‹ 上一只</button> `
   +pages.slice(1).map((q,j)=>`<i class="${j+1===pageIdx?"on":""}" title="${q.stock.name} ${q.stock.code}" data-dot="${j+1}"></i>`).join("")
   +` <button data-nav="1" title="下一只" style="padding:4px 12px;background:#141b24;border:1px solid #223041;font-size:13px">下一只 ›</button>`
-  +`<span class="dotlab">${cur}/${total} ${pages[cur]&&pages[cur].stock?pages[cur].stock.name:""} · 左右拖动/滑页换股</span>`;
+  +`<span class="dotlab">${cur}/${total} ${pages[cur]&&pages[cur].stock?pages[cur].stock.name:""} · 图表上下区域左右滑换股</span>`;
  d.querySelectorAll("[data-dot]").forEach(n=>n.addEventListener("click",()=>goPage(+n.dataset.dot)));
  d.querySelectorAll("[data-nav]").forEach(n=>n.addEventListener("click",()=>goPage(pageIdx+(+n.dataset.nav))))})}
 function applyTransform(anim){const W=$("#pane-market").clientWidth||$("#viewport").clientWidth;
@@ -1199,17 +1200,8 @@ function bindOneChart(cv,code,isMain){if(!cv)return;
     pinchD=d;moved=true}return}
   const dx=e.clientX-startX,dy=e.clientY-startY;
   if(Math.abs(dx)>6||Math.abs(dy)>6){moved=true;if(Math.abs(dx)>28)clearTimeout(longTimer)} // 长按容忍小移，不轻易变平移
-  if(crossMode&&(e.pointerType==="mouse"||e.pointerType==="pen")&&e.buttons&&st.data&&st.view
-     &&Math.abs(dx)>72&&Math.abs(dx)>Math.abs(dy)*1.4){ // 桌面鼠标拖动：到边再拖换股，十字线不吞滑页
-   const atEnd=st.view.end>=st.data.length,atStart=st.view.end-st.view.count<=0;
-   if((atEnd&&dx<-72)||dx<-150){pts.clear();window.__gesturing=false;clearCross(code);goPage(pageIdx+1);return}
-   if((atStart&&dx>72)||dx>150){pts.clear();window.__gesturing=false;clearCross(code);goPage(pageIdx-1);return}}
+  // 图表区内永不滑页换股（主人定）：只做十字线/平移/缩放，防放大缩小K柱误触；换股只在图表上方/下方区域左右滑
   if(crossMode){lastX=e.clientX;setCross(e);return}
-  // 图表区滑到边再滑换股：最新端左滑→下一只，历史端右滑→上一只
-  if(st.data&&st.view&&!crossMode&&pts.size===1){
-   const atEnd=st.view.end>=st.data.length,atStart=st.view.end-st.view.count<=0;
-   if(atEnd&&dx<-56){pts.clear();window.__gesturing=false;goPage(pageIdx+1);return}
-   if(atStart&&dx>56){pts.clear();window.__gesturing=false;goPage(pageIdx-1);return}}
   if(st.data&&st.view&&Math.abs(e.clientX-lastX)>=2){
    const rect=cv.getBoundingClientRect();
    const perBar=rect.width/st.view.count;
@@ -1223,8 +1215,7 @@ function bindOneChart(cv,code,isMain){if(!cv)return;
   st.cross=Math.max(0,Math.min(st.view.count-1,Math.round(ratio*st.view.count-.5)));scheduleDraw(code)}
  function end(e){pts.delete(e.pointerId);clearTimeout(longTimer);
   if(pts.size===0){window.__gesturing=false;const dx=e.clientX-startX,dt=Date.now()-startT;
-   if(crossMode){clearCross(code);if(e.pointerType==="mouse"||e.pointerType==="pen")suppressHover=true} // 松手清状态+重绘，且悬停不立刻复活
-   else if(Math.abs(dx)>64&&dt<450)goPage(pageIdx+(dx<0?1:-1));
+   if(crossMode){clearCross(code);if(e.pointerType==="mouse"||e.pointerType==="pen")suppressHover=true} // 松手清状态+重绘，且悬停不立刻复活；图表区快滑也不换股
    pinchD=0}}
  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
  cv.addEventListener("pointerleave",e=>{suppressHover=false;if(e.pointerType==="mouse"&&e.buttons===0)clearCross(code)});
@@ -1234,20 +1225,29 @@ function bindOneChart(cv,code,isMain){if(!cv)return;
  let lastTap=0;
  cv.addEventListener("click",()=>{const now=Date.now();
   if(now-lastTap<320)zoomDetail(code,0.55);lastTap=now})}
-(function bindSwipe(){const vp=$("#viewport");let sx=0,sy=0,dx=0,lock=null,pid=null;
+(function bindSwipe(){const vp=$("#viewport");let sx=0,sy=0,dx=0,lock=null,pid=null,suppressClick=false;
+ vp.addEventListener("click",e=>{if(suppressClick){suppressClick=false;e.preventDefault();e.stopPropagation()}},true);
  vp.addEventListener("pointerdown",e=>{
   if(activePane!=="market")return;
-  if(e.target.closest("canvas,button,.tab,.ptab,.sortbtn,.srow,[data-noswipe],[data-back]"))return;
+  const pg=pages[pageIdx];
+  if(pg&&pg.type==="detail"){ // 详情页：只允许在图表区上方或下方左右滑换股，图表区内（含主图/副图/右栏/缩放行）一律不滑页
+   const cr=pg.el.querySelector(".chartrow");
+   if(cr){const r=cr.getBoundingClientRect();
+    if(e.clientY>=r.top&&e.clientY<=r.bottom)return}
+   if(e.target.closest("[data-noswipe]"))return}
+  else if(e.target.closest("canvas,button,.tab,.ptab,.sortbtn,.srow,[data-noswipe],[data-back]"))return;
   pid=e.pointerId;sx=e.clientX;sy=e.clientY;dx=0;lock=null});
  vp.addEventListener("pointermove",e=>{if(e.pointerId!==pid)return;
   const mx=e.clientX-sx,my=e.clientY-sy;
   if(!lock&&Math.abs(mx)>8)lock=Math.abs(mx)>Math.abs(my)*1.2?"h":"v";
   if(lock!=="h")return;dx=mx;
+  if(Math.abs(dx)>24)suppressClick=true; // 已横滑：松手不误触发周期/返回/分页按钮点击
   const W=$("#pane-market").clientWidth||vp.clientWidth;let x=-pageIdx*W+dx;
   if(pageIdx===0&&dx>0)x=dx*.35;
   if(pageIdx===pages.length-1&&dx<0)x=-pageIdx*W+dx*.35;
   const tr=$("#track");tr.style.transition="none";tr.style.transform=`translateX(${x}px)`});
  function end(e){if(e.pointerId!==pid)return;pid=null;
+  if(suppressClick)setTimeout(()=>suppressClick=false,400); // click紧随pointerup，超时自清防吃掉下一次正常点击
   if(lock==="h"){const W=$("#pane-market").clientWidth||vp.clientWidth;
    if(dx<-W*.22)pageIdx=Math.min(pages.length-1,pageIdx+1);
    else if(dx>W*.22)pageIdx=Math.max(0,pageIdx-1);
