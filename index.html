@@ -143,7 +143,7 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.9"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const APP_VERSION="1.0.10"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
 const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
@@ -293,8 +293,8 @@ async function fetchK(code,period){
   }catch(e){}}
   return aggregateK(await sinaK(code,240,1023),"month")}
  return sinaK(code,{m5:5,m15:15,m30:30,m60:60}[period],320)}
-function cleanTicks(rows){ // 裁15:00后盘后平价零量补数，只留连续竞价+收盘集合竞价
- return (rows||[]).filter(t=>String(t.t).slice(0,5)<="15:00")}
+function cleanTicks(rows){ // 裁15:00后盘后补数+零量跳格行（如14:59 vol=0），只留真实成交
+ return (rows||[]).filter(t=>String(t.t).slice(0,5)<="15:00"&&Math.round(t.vol||0)>0)}
 async function fetchTicks(code){ // 服务端代理优先（VM东财不通时前端直连兜底）
  try{if(!HAS_API)throw 0;const r=await fetchT("/api/ticks?code="+code,4000);
   if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return cleanTicks(j.rows)}}catch(e){}
@@ -322,9 +322,11 @@ let DATA=null,QUOTES={},tab="watch",sortDesc=false,pageIdx=0,pages=[];
 const detailState={}; // code -> {period,view:{count,end},cross}
 let curPeriod="minute"; // 滑页换股保留当前周期，不重置分时
 const READOUT_DEFAULT="长按十字线 · 双指缩放 · 拖动看历史 · 滑到边再滑换股";
-function clearCross(code){const st=detailState[code];if(st)st.cross=null;
+function clearCross(code){const st=detailState[code];const had=st&&st.cross!=null;
+ if(st)st.cross=null;
  const p=pages.find(x=>x.stock&&x.stock.code===code);
- if(p&&p.built){const ro=p.el.querySelector("[data-readout]");if(ro)ro.textContent=READOUT_DEFAULT}}
+ if(p&&p.built){const ro=p.el.querySelector("[data-readout]");if(ro)ro.textContent=READOUT_DEFAULT}
+ if(had&&st&&st.data)scheduleDraw(code)} // 清状态必须重绘，否则十字线残留在画布上（鼠标端松手残留根因）
 const INDICES=[{name:"上证指数",code:"000001",tcode:"sh000001"},{name:"深证成指",code:"399001",tcode:"sz399001"},{name:"创业板指",code:"399006",tcode:"sz399006"}];
 function lists(){const pos=(DATA.positions||[]).map(p=>({name:p.name,code:bare(p.code)}));
  return{watch:DATA.watchlist||[],pos,watchStocks:DATA.watchStocks||[]}}
@@ -333,6 +335,19 @@ function curList(){let l=lists()[tab].slice();
  return l}
 function allCodes(){const s=new Set(INDICES.map(i=>i.code));
  Object.values(lists()).flat().forEach(x=>s.add(x.code));return[...s]}
+function volRatioOf(code){ // 量比唯一口径：腾讯字段优先，缺失（如新浪源/快照）按定义自算，指标区与量柱区共用同一数字
+ const q=QUOTES[code];if(q&&q.volRatio>0)return q.volRatio;
+ const kd=(memCache["kline:day:"+code]||{}).data, mn=(memCache["minute:"+code]||{}).data;
+ if(!kd||kd.length<5||!mn||!mn.length)return null;
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Shanghai"});
+ const prev=(String(kd[kd.length-1].t).slice(0,10)===today?kd.slice(-6,-1):kd.slice(-5));
+ if(prev.length<5)return null;
+ const avgDay=prev.reduce((a,d)=>a+(d.vol||0),0)/5;if(!(avgDay>0))return null;
+ const cum=mn.reduce((a,d)=>a+(d.vol||0),0);
+ const lt=String(mn[mn.length-1].t).replace(/\D/g,"").slice(-4);
+ const mins=(+lt.slice(0,2))*60+(+lt.slice(2));
+ const elapsed=Math.max(1,Math.min(240,mins<=690?mins-570:120+mins-780));
+ return cum/(avgDay/240*elapsed)}
 
 /* ============ 首页 ============ */
 let activePane="home";const paneScroll={};const detailElCache={};
@@ -577,6 +592,11 @@ function renderList(){const el=$("#slist");if(!el)return;
  el.querySelectorAll(".srow").forEach(r=>r.addEventListener("click",()=>goPage(+r.dataset.i+1)));
  if(activePane==="market")el.querySelectorAll(".spark").forEach(c=>drawSpark(c,c.dataset.code))}
 async function drawSpark(cv,code){try{
+ if(!memCache["minute:"+code]&&cv.clientWidth>=10&&!cv.dataset.doneKey){ // 首绘占位虚线，不留空白数秒
+  const dpr0=window.devicePixelRatio||1,W0=cv.clientWidth;
+  cv.width=W0*dpr0;cv.height=36*dpr0;const c0=cv.getContext("2d");c0.scale(dpr0,dpr0);
+  c0.strokeStyle="#3a4656";c0.setLineDash([3,3]);c0.beginPath();
+  c0.moveTo(0,18);c0.lineTo(W0,18);c0.stroke();c0.setLineDash([])}
  const hit=memCache["minute:"+code]||await cacheGet("minute:"+code);
  if(!hit){if(!SNAP){loadSnapshot().then(()=>drawSpark(cv,code));return}queueDownload("minute:"+code,()=>fetchMinute(code),()=>drawSpark(cv,code));return}
  const{data,ts}=hit;
@@ -681,7 +701,7 @@ function renderQuoteHead(code){const p=pageOf(code),q=QUOTES[code];if(!p||!p.bui
  const pc=el.querySelector('[data-f="chg"]');pc.textContent=sgn(q.chg)+"  "+sgn(q.pct)+"%";pc.className="pc "+cls(q.pct);
  set("high",f2(q.high));set("low",f2(q.low));set("open",f2(q.open));
  set("cap",q.cap?fmt(q.cap)+"亿":"--");set("floatCap",q.floatCap?fmt(q.floatCap)+"亿":"--");
- set("pe",q.pe?f2(q.pe):"--");set("volRatio",f2(q.volRatio));
+ set("pe",q.pe?f2(q.pe):"--");set("volRatio",f2(volRatioOf(code)));
  set("turnover",f2(q.turnover)+"%");set("amount",fmt(q.amount/1e8)+"亿");
  const pos=(DATA.positions||[]).find(x=>bare(x.code)===code);
  if(pos){const pnl=(q.price-pos.cost)*pos.shares;
@@ -711,7 +731,7 @@ async function loadTicks(code){const p=pageOf(code);if(!p||!p.built)return;
   try{const{data}=await cachedFetch("minute:"+code,()=>fetchMinute(code));
    const q=QUOTES[code],prev=q?q.prev:0;
    box.dataset.loaded=Date.now();
-   box.innerHTML='<div class="mut">分钟量</div>'+data.slice(-40).reverse().map(t=>
+   box.innerHTML='<div class="mut">分钟量</div>'+data.filter(t=>Math.round(t.vol||0)>0).slice(-40).reverse().map(t=>
     `<div><span class="mut">${t.t.slice(0,2)}:${t.t.slice(2)}</span>
      <span class="${cls(t.price-prev)}">${f2(t.price)}</span><span>${Math.round(t.vol)}</span></div>`).join("")}
   catch(e2){box.innerHTML='<div class="mut">明细暂不可用</div>'}}}
@@ -932,20 +952,33 @@ function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState
   ctx.lineTo(X(arr.length-1),Y(arr[arr.length-1]));ctx.stroke()});
  p.el.querySelector("[data-macdlab]").textContent=
   `MACD DIFF ${f3(dif[dif.length-1])} DEA ${f3(dea[dea.length-1])}`}
-function drawVolPanel(code,view,isMin){const p=pageOf(code);
+function drawVolPanel(code,view,isMin){const p=pageOf(code),st=detailState[code];
  const cv=p.el.querySelector("[data-vol]");const{ctx,W,H}=setupCanvas(cv,66);
  const vols=view.map(d=>d.vol||0);const avg=vols.reduce((a,b)=>a+b,0)/(vols.length||1)||1;
  const ratios=vols.map(v=>v/avg);const mx=Math.max(...ratios,1);
+ const isFive=st&&st.period==="fiveday";
+ const plotH=isFive?H-16:H-8; // 五日量柱区底部留日期标签带
  const slot=W/Math.max(1,view.length);const X=i=>slot*(i+.5);
  const step=Math.max(1,Math.floor(view.length/W));
- for(let i=0;i<ratios.length;i+=step){const r=ratios[i];const h=r/mx*(H-8);
+ for(let i=0;i<ratios.length;i+=step){const r=ratios[i];const h=r/mx*plotH;
   ctx.fillStyle=r>=1?"rgba(210,153,34,.85)":"rgba(91,107,125,.7)";
-  const bw=Math.max(1,step*W/view.length*.6);ctx.fillRect(X(i)-bw/2,H-h,bw,h)}
- ctx.strokeStyle="#3a4656";ctx.setLineDash([3,3]);const y=H-1/mx*(H-8);
+  const bw=Math.max(1,step*W/view.length*.6);ctx.fillRect(X(i)-bw/2,plotH+4-h,bw,h)}
+ ctx.strokeStyle="#3a4656";ctx.setLineDash([3,3]);const y=plotH+4-1/mx*plotH;
  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);
- const q=QUOTES[code];
+ if(isFive){ // 五日相对量区逐日日期标签+日分隔虚线，与主图对齐
+  const starts=[0];for(let i=1;i<view.length;i++)
+   if(String(view[i].t).slice(0,5)!==String(view[i-1].t).slice(0,5))starts.push(i);
+  ctx.font="10px sans-serif";let lastRight=-1;
+  starts.forEach((si,k)=>{const ei=(k+1<starts.length?starts[k+1]:view.length)-1;
+   if(k>0){ctx.strokeStyle="rgba(91,107,125,.45)";ctx.setLineDash([3,4]);
+    ctx.beginPath();ctx.moveTo(X(si),0);ctx.lineTo(X(si),plotH+4);ctx.stroke();ctx.setLineDash([])}
+   const t=String(view[si].t).slice(0,5),w=ctx.measureText(t).width;
+   const cx=(X(si)+X(ei))/2;let x=Math.max(0,Math.min(W-w,cx-w/2));
+   if(x<lastRight+4)return;ctx.fillStyle="#8b98a5";ctx.fillText(t,x,H-3);lastRight=x+w})}
+ const vr=volRatioOf(code); // 与上方指标区同一数字，不再并列相对均量末根值造成不一致
+ const head=p.el.querySelector('[data-f="volRatio"]');if(head)head.textContent=f2(vr);
  p.el.querySelector("[data-vollab]").textContent=
-  "相对均量 "+f2(ratios[ratios.length-1])+" · 量比 "+(q?f2(q.volRatio):"--")+"（与上方指标一致）"}
+  "量比 "+f2(vr)+"（与上方指标一致）· 柱高=相对均量，虚线=均量"}
 function zoomDetail(code,factor,anchorRatio){const st=detailState[code];
  if(!st.data)return;if(factor===0){st.view=null;clearCross(code);drawDetail(code);return}
  if(!st.view)drawDetail(code);
@@ -963,8 +996,8 @@ function bindChartGestures(el,code){bindOneChart(el.querySelector("[data-main]")
  bindOneChart(el.querySelector("[data-macd]"),code,false);
  bindOneChart(el.querySelector("[data-vol]"),code,false)}
 function bindOneChart(cv,code,isMain){if(!cv)return;
- const pts=new Map();let startX=0,startY=0,startT=0,lastX=0,pinchD=0,longTimer=null,crossMode=false,moved=false;
- cv.addEventListener("pointerdown",e=>{window.__gesturing=true;cv.setPointerCapture(e.pointerId);
+ const pts=new Map();let startX=0,startY=0,startT=0,lastX=0,pinchD=0,longTimer=null,crossMode=false,moved=false,suppressHover=false;
+ cv.addEventListener("pointerdown",e=>{window.__gesturing=true;suppressHover=false;cv.setPointerCapture(e.pointerId);
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pts.size===1){startX=lastX=e.clientX;startY=e.clientY;startT=Date.now();moved=false;crossMode=false;
    if(e.pointerType==="mouse"||e.pointerType==="pen"){crossMode=true;setCross(e)} // 桌面鼠标按下即十字线跟手，不变平移
@@ -972,7 +1005,7 @@ function bindOneChart(cv,code,isMain){if(!cv)return;
   if(pts.size===2){clearTimeout(longTimer);const a=[...pts.values()];
    pinchD=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
  cv.addEventListener("pointermove",e=>{
-  if((e.pointerType==="mouse"||e.pointerType==="pen")&&e.buttons===0){setCross(e);return} // 桌面悬停十字线
+  if((e.pointerType==="mouse"||e.pointerType==="pen")&&e.buttons===0){if(!suppressHover)setCross(e);return} // 桌面悬停十字线；松手后抑制悬停重触发，移出再进才恢复
   if(!pts.has(e.pointerId))return;
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const st=detailState[code];
@@ -1003,11 +1036,11 @@ function bindOneChart(cv,code,isMain){if(!cv)return;
   st.cross=Math.max(0,Math.min(st.view.count-1,Math.round(ratio*st.view.count-.5)));scheduleDraw(code)}
  function end(e){pts.delete(e.pointerId);clearTimeout(longTimer);
   if(pts.size===0){window.__gesturing=false;const dx=e.clientX-startX,dt=Date.now()-startT;
-   if(crossMode)clearCross(code); // 松手清十字线状态与读数，不残留
+   if(crossMode){clearCross(code);if(e.pointerType==="mouse"||e.pointerType==="pen")suppressHover=true} // 松手清状态+重绘，且悬停不立刻复活
    else if(Math.abs(dx)>64&&dt<450)goPage(pageIdx+(dx<0?1:-1));
    pinchD=0}}
  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
- cv.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&e.buttons===0)clearCross(code)});
+ cv.addEventListener("pointerleave",e=>{suppressHover=false;if(e.pointerType==="mouse"&&e.buttons===0)clearCross(code)});
  cv.addEventListener("wheel",e=>{e.preventDefault();
   const rect=cv.getBoundingClientRect();
   zoomDetail(code,e.deltaY>0?1.18:0.85,(e.clientX-rect.left)/rect.width)},{passive:false});
@@ -1035,8 +1068,11 @@ function bindOneChart(cv,code,isMain){if(!cv)return;
  vp.addEventListener("pointerup",end);vp.addEventListener("pointercancel",end)})();
 
 /* ============ 快照（Pages主数据源）：snapshot.json种子缓存，迷你分时/K线全周期零跨域 ============ */
-let SNAP=null;
-async function loadSnapshot(){try{
+let SNAP=null,snapPromise=null;
+function loadSnapshot(force){if(snapPromise&&!force)return snapPromise; // 单飞：多张迷你图不再并发重复拉3.7MB快照
+ snapPromise=loadSnapshotOnce().finally(()=>{if(SNAP)snapPromise=Promise.resolve(true);else snapPromise=null});
+ return snapPromise}
+async function loadSnapshotOnce(){try{
  const r=await fetchT("snapshot.json?t="+Date.now(),8000);if(!r.ok)return false;
  SNAP=await r.json();const ts=Date.parse((SNAP.generatedAt||"").replace(" ","T")+"+08:00")||Date.now();
  if(SNAP.quotes&&Object.keys(SNAP.quotes).length){QUOTES=Object.assign({},SNAP.quotes,QUOTES);cacheSet("quotes",QUOTES);lastQuoteTs=ts}
@@ -1067,7 +1103,7 @@ function pumpDownload(){ // 并发3 + 每批让出主线程，下载绝不阻塞
     finally{DL.active--;dlStatus();if(job.onDone)job.onDone();
      setTimeout(pumpDownload,0)}})()}}
 function dlStatusDone(){const el=$("#dlInfo");if(el)el.textContent=SNAP?"快照已加载 · 点开零等待":"快照加载中…"}
-function downloadAll(force){if(!HAS_API){loadSnapshot().then(dlStatusDone);return} // 自选+持仓+盯盘全部：分时/逐笔/日K优先，其余周期空闲续下
+function downloadAll(force){if(!HAS_API){loadSnapshot(force).then(dlStatusDone);return} // 自选+持仓+盯盘全部：分时/逐笔/日K优先，其余周期空闲续下
  const codes=[...new Set(Object.values(lists()).flat().map(x=>x.code))];
  const jobs=[];
  codes.forEach(c=>{jobs.push(["minute:"+c,()=>fetchMinute(c)]);
@@ -1158,8 +1194,11 @@ async function checkUpdate(manual){const msg=$("#msg"),btn=$("#checkUpdate");
  if(boot.account){memCache.account=boot.account;DATA=boot.account.data}
  if(boot.quotes){memCache.quotes=boot.quotes;QUOTES=boot.quotes.data||{}}
  if(!DATA){try{DATA=await(await fetch("data.json")).json()}catch(e){DATA={positions:[],trades:[],rules:[]}}}
+ try{const mk=allCodes().map(c=>"minute:"+c);const cached=await DB.getMany(mk); // 本地库分时预载，首页迷你首绘不空白
+  mk.forEach(k=>{if(cached[k])memCache[k]=cached[k]})}catch(e){}
+ const snapP=loadSnapshot(); // 快照与首屏渲染并行拉，不等idle
  buildStaticPanes();buildPages();switchTab("home"); // 先渲染首屏
- idle(async()=>{await loadSnapshot();await loadData();if(HAS_API)downloadAll(false);else dlStatusDone();refreshQuotes();checkUpdate(false)});
+ idle(async()=>{await snapP;await loadData();if(HAS_API)downloadAll(false);else dlStatusDone();refreshQuotes();checkUpdate(false)});
  // 不再按时间清理缓存：已下载数据常驻本地库
  setInterval(loadData,60000);          // 账户/自选/持仓同步
  setInterval(refreshQuotes,20000);     // 报价/五档/指数
