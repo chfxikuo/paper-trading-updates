@@ -127,7 +127,7 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.5"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const APP_VERSION="1.0.6"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
 const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
@@ -291,6 +291,10 @@ async function cachedFetch(key,fetcher,force){
 /* ============ 状态 ============ */
 let DATA=null,QUOTES={},tab="watch",sortDesc=false,pageIdx=0,pages=[];
 const detailState={}; // code -> {period,view:{count,end},cross}
+const READOUT_DEFAULT="长按十字线 · 双指缩放 · 拖动看历史 · 滑到边再滑换股";
+function clearCross(code){const st=detailState[code];if(st)st.cross=null;
+ const p=pages.find(x=>x.stock&&x.stock.code===code);
+ if(p&&p.built){const ro=p.el.querySelector("[data-readout]");if(ro)ro.textContent=READOUT_DEFAULT}}
 const INDICES=[{name:"上证指数",code:"000001",tcode:"sh000001"},{name:"深证成指",code:"399001",tcode:"sz399001"},{name:"创业板指",code:"399006",tcode:"sz399006"}];
 function lists(){const pos=(DATA.positions||[]).map(p=>({name:p.name,code:bare(p.code)}));
  return{watch:DATA.watchlist||[],pos,watchStocks:DATA.watchStocks||[]}}
@@ -610,7 +614,7 @@ function ensureDetail(p){if(!p||p.type!=="detail"||p.built)return p;
  const s=p.stock,el=p.el;p.built=true;el.dataset.built=1;el.innerHTML=detailHTML(s);
  el.querySelector("[data-back]").addEventListener("click",()=>goPage(0));
  el.querySelectorAll(".ptab").forEach(t=>t.addEventListener("click",()=>{
-  detailState[s.code].period=t.dataset.p;detailState[s.code].view=null;loadDetail(s.code)}));
+  detailState[s.code].period=t.dataset.p;detailState[s.code].view=null;clearCross(s.code);loadDetail(s.code)}));
  el.querySelectorAll("[data-z]").forEach(b=>b.addEventListener("click",()=>{
   zoomDetail(s.code,b.dataset.z==="in"?0.625:b.dataset.z==="out"?1.6:0)}));
  bindChartGestures(el,s.code);updateDots();return p}
@@ -725,6 +729,7 @@ function scheduleDraw(code){if(_drawQueued.has(code))return;_drawQueued.add(code
  requestAnimationFrame(()=>{_drawQueued.delete(code);drawDetail(code)})}
 const MA_DEFS=[[5,"#e6edf3"],[10,"#d29922"],[20,"#bc8cff"],[60,"#3fb950"]];
 function drawMALegend(ctx,ind,idx,plotW,topY){ // 图例带数值：十字线处优先，无十字线取可见最新；窄屏自动两行不挤价格轴
+ idx=Math.max(0,Math.min(ind.closes.length-1,idx)); // 防跨周期残留索引越界变--
  const items=MA_DEFS.map(([n,col],mi)=>{const v=ind.mas[mi][idx];
   return{t:"MA"+n+" "+(v==null?"--":f2(v)),col}});
  ctx.font="10px sans-serif";
@@ -747,6 +752,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
  st.view.count=Math.max(10,Math.min(data.length,st.view.count));
  st.view.end=Math.max(st.view.count,Math.min(data.length,st.view.end));
  const end=st.view.end,start=end-st.view.count,view=data.slice(start,end);
+ if(st.cross!=null&&(st.cross<0||st.cross>=view.length))st.cross=null; // 残留索引越界即清
  const main=el.querySelector("[data-main]");main.style.height="262px";
  const{ctx,W,H}=setupCanvas(main,262);
  const padR=44,plotW=W-padR,priceH=188,volTop=196,volH=42,labelTop=242;
@@ -852,6 +858,7 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
   const ro=el.querySelector("[data-readout]");
   ro.textContent=isMin?`${d.t} 价 ${f2(d.price)} 均 ${f2(d.avg)} 量 ${d.vol}手`
    :`${d.t} 开${f2(d.open)} 高${f2(d.high)} 低${f2(d.low)} 收${f2(d.close)} ${sgn((d.close/d.open-1)*100)}% 量${fmt(d.vol)}手`}
+ else{const ro=el.querySelector("[data-readout]");if(ro&&ro.textContent!==READOUT_DEFAULT)ro.textContent=READOUT_DEFAULT}
  drawMacd(code,view,start,end,isMin);drawVolPanel(code,view,isMin)}
 function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState[code];
  const cv=p.el.querySelector("[data-macd]");const{ctx,W,H}=setupCanvas(cv,66);
@@ -885,7 +892,7 @@ function drawVolPanel(code,view,isMin){const p=pageOf(code);
  p.el.querySelector("[data-vollab]").textContent=
   (isMin?"分时量 · 量比(相对均量) ":"量比(相对均量) ")+f2(ratios[ratios.length-1])}
 function zoomDetail(code,factor,anchorRatio){const st=detailState[code];
- if(!st.data)return;if(factor===0){st.view=null;st.cross=null;drawDetail(code);return}
+ if(!st.data)return;if(factor===0){st.view=null;clearCross(code);drawDetail(code);return}
  if(!st.view)drawDetail(code);
  const v=st.view,old=v.count,wasAtEnd=v.end>=st.data.length;
  v.count=Math.max(10,Math.min(st.data.length,Math.round(old*factor)));
