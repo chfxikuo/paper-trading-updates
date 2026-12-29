@@ -110,6 +110,21 @@ button:disabled{opacity:.5}
 .dots i{display:inline-block;width:6px;height:6px;border-radius:3px;background:#2c3a4c;margin:0 3px}
 .dots i.on{background:#1f6feb;width:14px}
 .cachetag{font-size:10px;color:#8b98a5}
+@media(min-width:900px){ /* 桌面外观：居中限宽不拉伸、图表加高、右栏加宽、hover/手型 */
+ body{background:#070a0e}
+ #viewport{left:50%;right:auto;transform:translateX(-50%);width:min(1180px,100vw);box-shadow:0 0 0 1px #1c2733}
+ #tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(1180px,100vw)}
+ .tabpane,.page{scrollbar-width:thin}
+ .tabpane::-webkit-scrollbar,.page::-webkit-scrollbar{display:block;width:8px}
+ .tabpane::-webkit-scrollbar-thumb,.page::-webkit-scrollbar-thumb{background:#223041;border-radius:4px}
+ .rail{width:190px;font-size:12px}
+ #mainChart{height:340px}
+ .chartcol canvas{cursor:crosshair}
+ .srow,.tab,.ptab,button,.qbtn{cursor:pointer}
+ .srow:hover,.tab:hover,.ptab:hover{border-color:#2f81f7}
+ .metrics{grid-template-columns:repeat(5,1fr)}
+ .quad{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head>
 <body>
@@ -127,7 +142,7 @@ button:disabled{opacity:.5}
 </nav>
 <script>
 "use strict";
-const APP_VERSION="1.0.7"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
+const APP_VERSION="1.0.8"; // 站点版本（与version.json一致，publish时同步）；数据版本见data.json，两者独立编号
 const HAS_API=!/github\.io$/.test(location.hostname); // Pages无/api，只走snapshot+直连兜底
 const UPDATE_MANIFEST_URLS=[
  "https://cdn.jsdelivr.net/gh/chfxikuo/paper-trading-updates@main/manifest.json",
@@ -137,9 +152,10 @@ const REMOTE_DATA_URLS=[
  "https://raw.githubusercontent.com/chfxikuo/paper-trading-updates/main/data.json"];
 const $=s=>document.querySelector(s);
 const fmt=n=>Number(n||0).toLocaleString("zh-CN",{maximumFractionDigits:2});
-const f2=n=>(n==null||isNaN(n))?"--":Number(n).toFixed(2);
+const f2=n=>{if(n==null||isNaN(n))return"--";const v=Number(n).toFixed(2);return v==="-0.00"?"0.00":v};
+const f3=n=>{if(n==null||isNaN(n))return"--";const v=Number(n).toFixed(3);return v==="-0.000"?"0.000":v};
 const cls=v=>v>0?"up":(v<0?"down":"mut");
-const sgn=v=>(v>0?"+":"")+Number(v||0).toFixed(2);
+const sgn=v=>{const t=Number(v||0).toFixed(2);return (v>0?"+":"")+(t==="-0.00"?"0.00":t)};
 function cmpVersion(a,b){const pa=String(a).split(".").map(Number),pb=String(b).split(".").map(Number);
  for(let i=0;i<3;i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)-(pb[i]||0)}return 0}
 const prefix=c=>/^(6|9|5)/.test(c)?"sh":"sz";
@@ -223,22 +239,25 @@ async function fetchQuotesDirect(codes){ // 腾讯报价：现价/涨跌/高低�
    pe:+f[39],floatCap:+f[44],cap:+f[45],limitUp:+f[47],limitDown:+f[48],volRatio:+f[49],
    avg:+f[51],book};});
  return out}
+function trimAfterHours(rows){ // 裁15:00后盘后平线填充点（否则分时MA5/10/20被拉成同值）
+ return rows.filter(r=>{const hm=String(r.t).replace(/\D/g,"").slice(-4);
+  return /^\d{4}$/.test(hm)?hm<="1500":true})}
 async function fetchMinute(code){ // 服务端代理优先，失败直连腾讯分时
  try{if(!HAS_API)throw 0;const r=await fetchT("/api/minute?code="+code,5000);
-  if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
+  if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return trimAfterHours(j.rows)}}catch(e){}
  const res=await fetchT("https://web.ifzq.gtimg.cn/appstock/app/minute/query?code="+prefix(code)+code,8000);
  const j=await res.json();const rows=j.data[prefix(code)+code].data.data;
  let pv=0;return rows.map(r=>{const p=r.split(" ");const vol=+p[2],amt=+p[3];
-  const dv=vol-pv;pv=vol;return{t:p[0],price:+p[1],vol:dv,avg:vol>0?amt/(vol*100):+p[1]}})}
+  const dv=vol-pv;pv=vol;return{t:p[0],price:+p[1],vol:dv,avg:vol>0?amt/(vol*100):+p[1]}}).filter(r=>r.t<="1500")}
 async function fetchFiveDay(code){
  try{if(!HAS_API)throw 0;const r=await fetchT("/api/fiveday?code="+code,6000);
-  if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return j.rows}}catch(e){}
+  if(r.ok){const j=await r.json();if(j.rows&&j.rows.length)return trimAfterHours(j.rows)}}catch(e){}
  const res=await fetchT("https://web.ifzq.gtimg.cn/appstock/app/day/query?code="+prefix(code)+code,8000);
  const j=await res.json();const days=j.data[prefix(code)+code].data.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  const out=[];days.forEach(d=>{let pv=0;d.data.forEach(r=>{const p=r.split(" ");
   const vol=+p[2],amt=+p[3];const dv=vol-pv;pv=vol;
   out.push({t:d.date.slice(4,6)+"-"+d.date.slice(6)+" "+p[0],price:+p[1],vol:dv,avg:vol>0?amt/(vol*100):+p[1]})})});
- return out}
+ return trimAfterHours(out)}
 function sinaK(code,scale,datalen){ // 新浪K线 JSONP（script 标签，无跨域问题）
  return new Promise((resolve,reject)=>{
   const varName="__k"+Math.random().toString(36).slice(2);
@@ -469,9 +488,9 @@ function mePaneHTML(){return `
  <div class="card"><div class="row"><span>站点版本（页面程序）</span><b id="appVer">${APP_VERSION}</b></div>
   <div class="row"><span>数据版本（账户台账）</span><b id="version">--</b></div>
   <div class="row"><span>数据更新（北京时间）</span><b id="updatedAt">--</b></div>
-  <div class="row"><span>账户同步（北京时间）</span><b id="accountTs">--</b></div>
+  <div class="row"><span>账户拉取（北京时间）</span><b id="accountTs">--</b></div>
   <div class="row"><span>快照时间（北京时间）</span><b id="snapTs">--</b></div>
-  <div class="row"><span>行情缓存（北京时间）</span><b id="quotesTs">--</b></div>
+  <div class="row"><span>行情更新（北京时间）</span><b id="quotesTs">--</b></div>
   <div class="row"><span>本地数据库</span><b id="dbInfo">行情/名单/账户已落本地库</b></div>
   <div class="row"><span>行情下载缓存</span><b id="dlInfo">准备中…</b></div></div>
  <div class="label" style="margin:4px 0 10px">站点版本与数据版本独立编号：站点=页面程序，数据=账户台账，数字不同属正常。所有时间均为北京时间（UTC+8）。</div>
@@ -488,7 +507,7 @@ function buildStaticPanes(){
  document.querySelectorAll(".qbtn").forEach(b=>b.addEventListener("click",()=>{
   tradeView=b.dataset.tv;renderTrade()}))}
 let lastQuoteTs=0,lastAccountTs=0;
-function renderSync(){const f=ts=>ts?new Date(ts).toLocaleTimeString("zh-CN",{hour12:false,timeZone:"Asia/Shanghai"})+" 北京时间":"--";
+function renderSync(){const f=ts=>ts?new Date(ts).toLocaleString("zh-CN",{hour12:false,timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).replace(/\//g,"-")+" 北京时间":"--";
  const st=$("#snapTs");if(st)st.textContent=SNAP?SNAP.generatedAt+" 北京时间":"--";
  const a=$("#accountTs"),q=$("#quotesTs");
  if(a)a.textContent=lastAccountTs?f(lastAccountTs):(DATA&&DATA.updatedAt?DATA.updatedAt+" 北京时间":"--");if(q)q.textContent=f(lastQuoteTs)}
@@ -699,7 +718,7 @@ async function loadDetail(code,force){const p=ensureDetail(pageOf(code));if(!p)r
      (/^m(5|15|30|60)$/.test(st.period)&&days.size<2))hit=null}
  if(hit){ // 下载缓存命中：只读本地立即出图，零等待；增量后台静默合并后原地重绘
   st.data=hit.data;st.dataTs=hit.ts;skel.style.display="none";scheduleDraw(code);
-  const _d=new Date(hit.ts);el.querySelector('[data-f="cache"]').textContent="本地 "+(_d.toDateString()===new Date().toDateString()?"":(_d.getMonth()+1)+"/"+_d.getDate()+" ")+_d.toTimeString().slice(0,5);
+  const _d=new Date(hit.ts);el.querySelector('[data-f="cache"]').textContent="快照 "+_d.toLocaleString("zh-CN",{hour12:false,timeZone:"Asia/Shanghai",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
   if(force||(tradingNow()&&Date.now()-hit.ts>45000))
    fetchAndStore(key,fetcher).then(v=>{if(detailState[code].period===st.period){
     st.data=v.data;st.dataTs=v.ts;scheduleDraw(code)}}).catch(()=>{});
@@ -735,10 +754,10 @@ let _drawQueued=new Set();
 function scheduleDraw(code){if(_drawQueued.has(code))return;_drawQueued.add(code); // rAF合帧
  requestAnimationFrame(()=>{_drawQueued.delete(code);drawDetail(code)})}
 const MA_DEFS=[[5,"#e6edf3"],[10,"#d29922"],[20,"#bc8cff"],[60,"#3fb950"]];
-function drawMALegend(ctx,ind,idx,plotW,topY){ // 图例带数值：十字线处优先，无十字线取可见最新；窄屏自动两行不挤价格轴
+function drawMALegend(ctx,ind,idx,plotW,topY,prec){ // 图例带数值：十字线处优先，无十字线取可见最新；窄屏自动两行不挤价格轴
  idx=Math.max(0,Math.min(ind.closes.length-1,idx)); // 防跨周期残留索引越界变--
  const items=MA_DEFS.map(([n,col],mi)=>{const v=ind.mas[mi][idx];
-  return{t:"MA"+n+" "+(v==null?"--":f2(v)),col}});
+  return{t:"MA"+n+" "+(v==null?"--":(prec===3?f3(v):f2(v))),col}});
  ctx.font="10px sans-serif";
  const widths=items.map(it=>ctx.measureText(it.t).width);
  const total=widths.reduce((a,b)=>a+b,0)+10*3;
@@ -771,6 +790,9 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
   if(q&&q.limitUp>0)mx=Math.max(mx,Math.min(mx,prev*1.02))}
  const pos=(DATA.positions||[]).find(x=>bare(x.code)===code);
  if(pos){mn=Math.min(mn,pos.cost);mx=Math.max(mx,pos.cost)}
+ {const _ind=indicators(data,isMin); // MA入轴：周/月MA60等均线不被裁切
+  _ind.mas.forEach(m=>{for(let i=start;i<end;i++){const v=m[i];
+   if(v!=null){if(v<mn)mn=v;if(v>mx)mx=v}}})}
  if(mx-mn<1e-6){mx+=.01;mn-=.01}
  const pad=(mx-mn)*.06;mx+=pad;mn-=pad;
  const slot=plotW/Math.max(1,view.length);const X=i=>slot*(i+.5); // 槽位居中，首尾蜡烛不出画
@@ -787,22 +809,27 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
    ctx.moveTo(0,Y(q.limitDown));ctx.lineTo(plotW,Y(q.limitDown));ctx.stroke()}
   const step=Math.max(1,Math.floor(view.length/plotW)); // 降采样到像素宽，五日1200点不全画
   const indMin=indicators(data,true);
+  const dayKey=d=>String(d.t).slice(0,5); // 五日跨日断线：不连跳空竖线，画日分隔虚线
+  const breaks=new Set();for(let i=1;i<view.length;i++)
+   if(st.period==="fiveday"&&dayKey(view[i])!==dayKey(view[i-1]))breaks.add(i);
+  breaks.forEach(i=>{ctx.strokeStyle="rgba(91,107,125,.45)";ctx.setLineDash([3,4]);
+   ctx.beginPath();ctx.moveTo(X(i),0);ctx.lineTo(X(i),priceH);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle="#8b98a5";ctx.fillText(dayKey(view[i]),X(i)+3,priceH-4)});
+  const lineBreak=(get,off)=>{let started=false,prevDay=null;
+   for(let i=0;i<view.length;i+=step){const d=view[i],v=get(i);
+    if(v==null)continue;
+    if(breaks.has(i)||(prevDay!==null&&st.period==="fiveday"&&dayKey(d)!==prevDay))started=false;
+    const x=X(i),y=Y(v);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true;prevDay=dayKey(d)}
+   const lv=get(view.length-1);if(lv!=null)ctx.lineTo(X(view.length-1),Y(lv))};
   MA_DEFS.forEach(([n,col],mi)=>{const m=indMin.mas[mi];
-   ctx.strokeStyle=col;ctx.lineWidth=1;ctx.globalAlpha=.75;ctx.beginPath();let started=false;
-   for(let i=start;i<end;i+=step){if(m[i]==null)continue;
-    const x=X(i-start),y=Y(m[i]);started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}
-   if(m[end-1]!=null)ctx.lineTo(X(view.length-1),Y(m[end-1]));
-   ctx.stroke();ctx.globalAlpha=1});
-  ctx.beginPath();for(let i=0;i<view.length;i+=step){const d=view[i];
-   i?ctx.lineTo(X(i),Y(d.price)):ctx.moveTo(X(i),Y(d.price))}
-  ctx.lineTo(X(view.length-1),Y(view[view.length-1].price));
+   ctx.strokeStyle=col;ctx.lineWidth=1;ctx.globalAlpha=.75;ctx.beginPath();
+   lineBreak(i=>m[start+i]);ctx.stroke();ctx.globalAlpha=1});
+  ctx.beginPath();lineBreak(i=>view[i].price);
   ctx.strokeStyle="#e6edf3";ctx.lineWidth=1.5;ctx.stroke();
-  ctx.beginPath();for(let i=0;i<view.length;i+=step){const d=view[i];
-   i?ctx.lineTo(X(i),Y(d.avg)):ctx.moveTo(X(i),Y(d.avg))}
-  ctx.lineTo(X(view.length-1),Y(view[view.length-1].avg));
+  ctx.beginPath();lineBreak(i=>view[i].avg);
   ctx.strokeStyle="#d29922";ctx.lineWidth=1.2;ctx.stroke();
   const last=view[view.length-1];
-  const legendRows=drawMALegend(ctx,indMin,st.cross!=null?start+st.cross:end-1,plotW,14);
+  const legendRows=drawMALegend(ctx,indMin,st.cross!=null?start+st.cross:end-1,plotW,14,3);
   ctx.fillStyle="#8b98a5";
   ctx.fillText("均价 "+f2(last.avg)+" 最新 "+f2(last.price)+" "+sgn((last.price/prev-1)*100)+"%",4,14+legendRows*13);
 }
@@ -870,8 +897,8 @@ function drawDetail(code){const p=pageOf(code);if(!p||!p.built)return;
 function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState[code];
  const cv=p.el.querySelector("[data-macd]");const{ctx,W,H}=setupCanvas(cv,66);
  const m=indicators(st.data,isMin).macd;const dif=m.dif.slice(start,end),dea=m.dea.slice(start,end),bar=m.bar.slice(start,end);
- let mx=1e-6;for(let i=0;i<bar.length;i++){const a=Math.abs(bar[i]),b=Math.abs(dif[i]);
-  if(a>mx)mx=a;if(b>mx)mx=b}
+ let mx=1e-6;for(let i=0;i<bar.length;i++){const a=Math.abs(bar[i]),b=Math.abs(dif[i]),c=Math.abs(dea[i]);
+  if(a>mx)mx=a;if(b>mx)mx=b;if(c>mx)mx=c}
  const slot=W/Math.max(1,view.length);const X=i=>slot*(i+.5),Y=v=>H/2-v/mx*(H/2-4);
  ctx.strokeStyle="#2c3a4c";ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
  const step=Math.max(1,Math.floor(view.length/W));
@@ -884,7 +911,7 @@ function drawMacd(code,view,start,end,isMin){const p=pageOf(code),st=detailState
    i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v))}
   ctx.lineTo(X(arr.length-1),Y(arr[arr.length-1]));ctx.stroke()});
  p.el.querySelector("[data-macdlab]").textContent=
-  `MACD DIFF ${f2(dif[dif.length-1])} DEA ${f2(dea[dea.length-1])}`}
+  `MACD DIFF ${f3(dif[dif.length-1])} DEA ${f3(dea[dea.length-1])}`}
 function drawVolPanel(code,view,isMin){const p=pageOf(code);
  const cv=p.el.querySelector("[data-vol]");const{ctx,W,H}=setupCanvas(cv,66);
  const vols=view.map(d=>d.vol||0);const avg=vols.reduce((a,b)=>a+b,0)/(vols.length||1)||1;
@@ -911,16 +938,21 @@ function zoomDetail(code,factor,anchorRatio){const st=detailState[code];
  scheduleDraw(code)}
 
 /* ============ 手势：滑页 / 图表缩放平移十字线 ============ */
-function bindChartGestures(el,code){[el.querySelector("[data-main]"),el.querySelector("[data-macd]"),el.querySelector("[data-vol]")].forEach(cv=>bindOneChart(cv,code))}
-function bindOneChart(cv,code){if(!cv)return;
+function bindChartGestures(el,code){bindOneChart(el.querySelector("[data-main]"),code,true);
+ bindOneChart(el.querySelector("[data-macd]"),code,false);
+ bindOneChart(el.querySelector("[data-vol]"),code,false)}
+function bindOneChart(cv,code,isMain){if(!cv)return;
  const pts=new Map();let startX=0,startY=0,startT=0,lastX=0,pinchD=0,longTimer=null,crossMode=false,moved=false;
  cv.addEventListener("pointerdown",e=>{window.__gesturing=true;cv.setPointerCapture(e.pointerId);
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pts.size===1){startX=lastX=e.clientX;startY=e.clientY;startT=Date.now();moved=false;crossMode=false;
-   longTimer=setTimeout(()=>{crossMode=true;setCross(e)},450)}
+   if(e.pointerType==="mouse"||e.pointerType==="pen"){crossMode=true;setCross(e)} // 桌面鼠标按下即十字线跟手，不变平移
+   else longTimer=setTimeout(()=>{crossMode=true;setCross({clientX:lastX})},350)}
   if(pts.size===2){clearTimeout(longTimer);const a=[...pts.values()];
    pinchD=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
- cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;
+ cv.addEventListener("pointermove",e=>{
+  if((e.pointerType==="mouse"||e.pointerType==="pen")&&e.buttons===0){setCross(e);return} // 桌面悬停十字线
+  if(!pts.has(e.pointerId))return;
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const st=detailState[code];
   if(pts.size===2){const a=[...pts.values()];
@@ -930,8 +962,8 @@ function bindOneChart(cv,code){if(!cv)return;
     zoomDetail(code,pinchD/d,Math.max(0,Math.min(1,(midX-rect.left)/rect.width)));
     pinchD=d;moved=true}return}
   const dx=e.clientX-startX,dy=e.clientY-startY;
-  if(Math.abs(dx)>6||Math.abs(dy)>6){moved=true;if(Math.abs(dx)>14)clearTimeout(longTimer)}
-  if(crossMode){setCross(e);return}
+  if(Math.abs(dx)>6||Math.abs(dy)>6){moved=true;if(Math.abs(dx)>28)clearTimeout(longTimer)} // 长按容忍小移，不轻易变平移
+  if(crossMode){lastX=e.clientX;setCross(e);return}
   // 图表区滑到边再滑换股：最新端左滑→下一只，历史端右滑→上一只
   if(st.data&&st.view&&!crossMode&&pts.size===1){
    const atEnd=st.view.end>=st.data.length,atStart=st.view.end-st.view.count<=0;
@@ -945,14 +977,16 @@ function bindOneChart(cv,code){if(!cv)return;
      Math.min(st.data.length,st.view.end+shift));lastX=e.clientX;scheduleDraw(code)}}});
  function setCross(e){const st=detailState[code];if(!st.data||!st.view)return;
   const rect=cv.getBoundingClientRect();
-  const ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/(rect.width-44)));
-  st.cross=Math.max(0,Math.min(st.view.count-1,Math.floor(ratio*st.view.count)));scheduleDraw(code)}
+  const plotW=isMain?rect.width-44:rect.width;
+  const ratio=Math.max(0,Math.min(1,(e.clientX-rect.left)/plotW));
+  st.cross=Math.max(0,Math.min(st.view.count-1,Math.round(ratio*st.view.count-.5)));scheduleDraw(code)}
  function end(e){pts.delete(e.pointerId);clearTimeout(longTimer);
   if(pts.size===0){window.__gesturing=false;const dx=e.clientX-startX,dt=Date.now()-startT;
    if(!crossMode&&Math.abs(dx)>64&&dt<450)goPage(pageIdx+(dx<0?1:-1));
    if(crossMode){/* 保留十字读数 */}
    pinchD=0}}
  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+ cv.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&e.buttons===0)clearCross(code)});
  cv.addEventListener("wheel",e=>{e.preventDefault();
   const rect=cv.getBoundingClientRect();
   zoomDetail(code,e.deltaY>0?1.18:0.85,(e.clientX-rect.left)/rect.width)},{passive:false});
@@ -983,9 +1017,9 @@ function bindOneChart(cv,code){if(!cv)return;
 let SNAP=null;
 async function loadSnapshot(){try{
  const r=await fetchT("snapshot.json?t="+Date.now(),8000);if(!r.ok)return false;
- SNAP=await r.json();const ts=Date.parse((SNAP.generatedAt||"").replace(" ","T"))||Date.now();
+ SNAP=await r.json();const ts=Date.parse((SNAP.generatedAt||"").replace(" ","T")+"+08:00")||Date.now();
  if(SNAP.quotes&&Object.keys(SNAP.quotes).length){QUOTES=Object.assign({},SNAP.quotes,QUOTES);cacheSet("quotes",QUOTES);lastQuoteTs=ts}
- const seed=(key,rows)=>{if(rows&&rows.length)memCache[key]={ts,data:rows}};
+ const seed=(key,rows)=>{if(rows&&rows.length)memCache[key]={ts,data:/^(minute|fiveday):/.test(key)?trimAfterHours(rows):rows}};
  for(const c in SNAP.minute||{})seed("minute:"+c,SNAP.minute[c]);
  for(const c in SNAP.fiveday||{})seed("fiveday:"+c,SNAP.fiveday[c]);
  for(const c in SNAP.klineDay||{})seed("kline:day:"+c,SNAP.klineDay[c]);
