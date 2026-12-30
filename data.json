@@ -1,25 +1,43 @@
 {
-  "version": "1.0.13",
-  "updatedAt": "2026-12-29 15:00 收盘复盘",
-  "totalAssets": 20031.75,
-  "cash": 17499.75,
-  "positionValue": 2532,
-  "returnPct": 0.16,
+  "version": "1.0.15",
+  "updatedAt": "2026-12-30 11:15 成交更新",
+  "totalAssets": 19910.47,
+  "cash": 14816.47,
+  "positionValue": 5094,
+  "returnPct": -0.45,
   "initialCapital": 20000,
   "targetAssets": 22000,
   "targetPct": 10,
   "periodStart": "2026-12-28",
   "periodEnd": "2027-01-28",
-  "status": "持仓中 · 考核第2日",
+  "status": "持仓中 · 考核第3日 · 弱市breadth22.1%",
   "positions": [
     {
       "name": "深赛格",
       "code": "000058.SZ",
       "shares": 400,
       "cost": 6.25,
-      "price": 6.33,
+      "price": 6.11,
       "stopLoss": 5.94,
       "pivot": 6.19
+    },
+    {
+      "name": "中国出版",
+      "code": "601949.SH",
+      "shares": 300,
+      "cost": 5.26,
+      "price": 5.15,
+      "stopLoss": 5.0,
+      "pivot": 5.19
+    },
+    {
+      "name": "闰土股份",
+      "code": "002440.SZ",
+      "shares": 100,
+      "cost": 11.05,
+      "price": 11.05,
+      "stopLoss": 10.5,
+      "pivot": 10.8
     }
   ],
   "trades": [
@@ -34,6 +52,30 @@
       "fee": 0.25,
       "reason": "14:30后站上枢轴6.19约1.0%、量比2.0、MACD红柱放大，试探仓",
       "stopLoss": "收盘跌破6.19或浮亏-7%（约5.81）"
+    },
+    {
+      "time": "2026-12-30 09:50",
+      "side": "买入",
+      "name": "中国出版",
+      "code": "601949.SH",
+      "shares": 300,
+      "price": 5.26,
+      "amount": 1578,
+      "fee": 0.17,
+      "reason": "弱市扫描排名14全过三确认，枢轴5.19追价+1.3%，5/20量比1.45，MACD红柱，试探仓约7.9%",
+      "stopLoss": "收盘跌破枢轴5.19或浮亏-5%（约5.00）先到者次日卖"
+    },
+    {
+      "time": "2026-12-30 11:15",
+      "side": "买入",
+      "name": "闰土股份",
+      "code": "002440.SZ",
+      "shares": 100,
+      "price": 11.05,
+      "amount": 1105,
+      "fee": 0.11,
+      "reason": "弱市扫描排名16全过三确认，枢轴10.80追价+2.3%，5/20量比1.77，MACD红柱，试探仓约5.5%",
+      "stopLoss": "收盘跌破枢轴10.80或浮亏-5%（约10.50）先到者次日卖"
     }
   ],
   "reviews": [
@@ -79,6 +121,14 @@
     {
       "name": "科大讯飞",
       "code": "002230"
+    },
+    {
+      "name": "中国出版",
+      "code": "601949"
+    },
+    {
+      "name": "闰土股份",
+      "code": "002440"
     }
   ],
   "watchStocks": [
@@ -126,6 +176,6 @@
       "totalAssets": 20031.75
     }
   ],
-  "dayBaseAssets": 20019.75,
-  "dayBaseDate": "2026-12-29"
+  "dayBaseAssets": 20031.75,
+  "dayBaseDate": "2026-12-30"
 }
