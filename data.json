@@ -1,25 +1,34 @@
 {
-  "version": "1.0.17",
-  "updatedAt": "2026-12-31 09:31 卖出深赛格/中国出版",
-  "totalAssets": 19894.07,
-  "cash": 18786.07,
-  "positionValue": 1108,
-  "returnPct": -0.53,
+  "version": "1.0.18",
+  "updatedAt": "2026-12-31 10:17 买入高伟达",
+  "totalAssets": 19898.95,
+  "cash": 17583.95,
+  "positionValue": 2315,
+  "returnPct": -0.51,
   "initialCapital": 20000,
   "targetAssets": 22000,
   "targetPct": 10,
   "periodStart": "2026-12-28",
   "periodEnd": "2027-01-28",
-  "status": "持仓中 · 考核第4日 · 弱市breadth22.1%(昨日定档,今日增量复核中) · 深赛格/中国出版破枢轴已卖 · 闰土持有",
+  "status": "持仓中 · 考核第4日 · 弱市breadth22.1% · 今日弱市试探已用(高伟达) · 闰土持有",
   "positions": [
     {
       "name": "闰土股份",
       "code": "002440.SZ",
       "shares": 100,
       "cost": 11.05,
-      "price": 11.08,
+      "price": 11.13,
       "stopLoss": 10.5,
       "pivot": 10.8
+    },
+    {
+      "name": "高伟达",
+      "code": "300465.SZ",
+      "shares": 100,
+      "cost": 12.02,
+      "price": 12.02,
+      "stopLoss": 11.42,
+      "pivot": 11.8
     }
   ],
   "trades": [
@@ -82,6 +91,18 @@
       "fee": 0.94,
       "reason": "收5.11<失效枢轴5.19破枢轴，预告后开盘卖，已实现-43.11",
       "stopLoss": "-"
+    },
+    {
+      "time": "2026-12-31 10:17",
+      "side": "买入",
+      "name": "高伟达",
+      "code": "300465.SZ",
+      "shares": 100,
+      "price": 12.02,
+      "amount": 1202,
+      "fee": 0.12,
+      "reason": "弱市扫描排名20全过三确认+双量比，枢轴11.80追价+1.9%，5/20量比1.58，MACD红柱，试探仓约6.0%，今日弱市试探额度已用",
+      "stopLoss": "收盘跌破枢轴11.80或浮亏-5%（约11.42）先到者次日卖"
     }
   ],
   "reviews": [
@@ -136,6 +157,10 @@
     {
       "name": "闰土股份",
       "code": "002440"
+    },
+    {
+      "name": "高伟达",
+      "code": "300465.SZ"
     }
   ],
   "watchStocks": [
@@ -158,6 +183,10 @@
     {
       "name": "横店影视",
       "code": "603103"
+    },
+    {
+      "name": "高伟达",
+      "code": "300465.SZ"
     }
   ],
   "indexBaseline": {
