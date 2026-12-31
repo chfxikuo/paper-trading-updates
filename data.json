@@ -1,41 +1,23 @@
 {
-  "version": "1.0.16",
-  "updatedAt": "2026-12-30 15:00 收盘复盘",
-  "totalAssets": 19905.47,
-  "cash": 14816.47,
-  "positionValue": 5089,
-  "returnPct": -0.47,
+  "version": "1.0.17",
+  "updatedAt": "2026-12-31 09:31 卖出深赛格/中国出版",
+  "totalAssets": 19894.07,
+  "cash": 18786.07,
+  "positionValue": 1108,
+  "returnPct": -0.53,
   "initialCapital": 20000,
   "targetAssets": 22000,
   "targetPct": 10,
   "periodStart": "2026-12-28",
   "periodEnd": "2027-01-28",
-  "status": "持仓中 · 考核第3日收盘 · 弱市breadth22.1% · 深赛格/中国出版破枢轴12-31开盘卖",
+  "status": "持仓中 · 考核第4日 · 弱市breadth22.1%(昨日定档,今日增量复核中) · 深赛格/中国出版破枢轴已卖 · 闰土持有",
   "positions": [
-    {
-      "name": "深赛格",
-      "code": "000058.SZ",
-      "shares": 400,
-      "cost": 6.25,
-      "price": 6.11,
-      "stopLoss": 5.94,
-      "pivot": 6.19
-    },
-    {
-      "name": "中国出版",
-      "code": "601949.SH",
-      "shares": 300,
-      "cost": 5.26,
-      "price": 5.11,
-      "stopLoss": 5.0,
-      "pivot": 5.19
-    },
     {
       "name": "闰土股份",
       "code": "002440.SZ",
       "shares": 100,
       "cost": 11.05,
-      "price": 11.12,
+      "price": 11.08,
       "stopLoss": 10.5,
       "pivot": 10.8
     }
@@ -76,6 +58,30 @@
       "fee": 0.11,
       "reason": "弱市扫描排名16全过三确认，枢轴10.80追价+2.3%，5/20量比1.77，MACD红柱，试探仓约5.5%",
       "stopLoss": "收盘跌破枢轴10.80或浮亏-5%（约10.50）先到者次日卖"
+    },
+    {
+      "time": "2026-12-31 09:31",
+      "side": "卖出",
+      "name": "深赛格",
+      "code": "000058.SZ",
+      "shares": 400,
+      "price": 6.09,
+      "amount": 2436,
+      "fee": 1.46,
+      "reason": "收6.11<失效枢轴6.19破枢轴+第3交易日时间止损双触发，预告后开盘卖，已实现-65.71",
+      "stopLoss": "-"
+    },
+    {
+      "time": "2026-12-31 09:31",
+      "side": "卖出",
+      "name": "中国出版",
+      "code": "601949.SH",
+      "shares": 300,
+      "price": 5.12,
+      "amount": 1536,
+      "fee": 0.94,
+      "reason": "收5.11<失效枢轴5.19破枢轴，预告后开盘卖，已实现-43.11",
+      "stopLoss": "-"
     }
   ],
   "reviews": [
